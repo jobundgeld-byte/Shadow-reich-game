@@ -1,6 +1,6 @@
 # Shadow-Reich: Brudis Welt — Zusammenfassung (Stand: 11.12.2026)
 
-**Version:** 1.4 (Gilde) — **243 von 243 Tests bestanden**
+**Version:** 1.4 (Admin) — **258 von 258 Tests bestanden**
 **Engine:** Godot 4.3 (kostenlos) — **GitHub:** https://github.com/jobundgeld-byte/Shadow-reich-game
 **Rechtssicher:** Alles eigene Namen/Designs, kein Metin2-Copy. Hinweis im Spiel: „Eigenständiges Spiel. Nicht verbunden mit, nicht gesponsert von, nicht genehmigt von WEBZEN oder Gameforge."
 
@@ -104,6 +104,7 @@ Kristall-Zerstörer (10 Kristalle), Wolf-Jäger (50 Wölfe), Schleim-Jäger (25 
 - **Werkbank & Alchemie (WERKBANK-Button):** Heiltrank (3 Splitter), Starker Heiltrank (2 Erz + 1 Splitter, +60 HP), Schutz-Stein (3 Erz), Schatten-Klinge (5 Erz + 10 Splitter, Waffe mit 2 Boni).
 - **Mount:** Schatten-Wolf ab Level 20 (Reiter-Quest) — +30% Tempo, Wolf läuft hinter dir her.
 - **Gilden-System (GILDE-Button):** Gilde gründen (100 Münzen, eigener Name), Gilden-Level 1–10 (Kill +1, Quest +10, Boss +50 EXP), 3 NPC-Mitglieder (Schatten-Lena, Blitz-Max, Mond-Kai) + Gilden-Chat, Gilden-Turnier jeden Sonntag (10 Rivalen besiegen = Turnier-Sieg + 200 Münzen).
+- **Administrator (ADMIN-Button, nur Benny):** Login mit Name „Benny" + Code „BRUDI". Admin-Chat mit Brudi (Bug/Idee reinschreiben, Brudi liest es und fixt/baut es). Admin-Inventar: alle 15 Items gelistet (Splitter, Tränke, Erz, Herz, Schutz-Stein, Schlüssel, Waffen/Rüstung/Amulette, 1000 Münzen, Mount, Level +5) — „Geben"-Button, direkt benutzen.
 - **Item-Shop (Echtgeld, ITEM-SHOP-Button):** Starter-Paket 0,99 € (500 Münzen), 1000 Münzen 1,99 €, 3000 Münzen 4,99 €, Schutz-Stein 2,99 €, Mini-Shadow Pet 4,99 €. Mit dem Schlüssel aus dem Hauptstory-Finale wählst du 1 Item gratis.
 - **Inventar (TASCHE):** Splitter, Trank (+30 HP), Starker Trank (+60 HP), Erz, Herz, Schutz-Stein, Schlüssel. TRANK-Button heilt (starken zuerst).
 - **Welt-Chat (CHAT-Button):** Log, Eingabe, Senden, /hilfe, System-Nachrichten (Willkommen, Level-Up, Kristall, Quest fertig). Titel vor dem Namen.
@@ -124,4 +125,4 @@ Kristall-Zerstörer (10 Kristalle), Wolf-Jäger (50 Wölfe), Schleim-Jäger (25 
 
 ---
 
-**Gesamt:** 243/243 Tests bestanden. Alle Features getestet, auf GitHub + Google Drive gesichert.
+**Gesamt:** 258/258 Tests bestanden. Alle Features getestet, auf GitHub + Google Drive gesichert.
