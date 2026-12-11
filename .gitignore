@@ -1,0 +1,6 @@
+# Godot
+.godot/
+# Lokale Godot-Binary (kann jederzeit neu geladen werden)
+tools/
+# Temporäres
+*.tmp

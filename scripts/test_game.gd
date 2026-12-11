@@ -1,0 +1,98 @@
+extends SceneTree
+## Automatisierter Selbst-Check für Shadow-Reich Schritt 1.
+## Läuft headless: lädt die Main-Szene, testet Laufen, Kämpfen, EXP,
+## Münzen, Kristall-Zerschlagen und Level-Up. Gibt PASS/FAIL aus.
+## Start: godot --headless --path . --script res://scripts/test_game.gd
+
+var _failures: Array[String] = []
+
+func _check(cond: bool, label: String) -> void:
+	if cond:
+		print("  PASS: ", label)
+	else:
+		_failures.append(label)
+		print("  FAIL: ", label)
+
+func _init() -> void:
+	print("=== Shadow-Reich Selbst-Check (Schritt 1) ===")
+	call_deferred("_run")
+
+func _run() -> void:
+	var main_scene: PackedScene = load("res://scenes/main.tscn")
+	var main_node: Node = main_scene.instantiate()
+	root.add_child(main_node)
+	# 2 Frames warten, damit _ready() von Main + Player läuft
+	await process_frame
+	await process_frame
+
+	var player: ShadowPlayer = get_first_node_in_group("player") as ShadowPlayer
+	_check(player != null, "Spieler gespawnt")
+	_check(player.hp == 100, "Spieler HP = 100")
+	_check(player.level == 1, "Spieler Level = 1")
+
+	# --- Laufen: Joystick-Richtung setzen, 1 Sekunde Physik simulieren ---
+	player.set_joystick_dir(Vector2.RIGHT)
+	var start_pos: Vector2 = player.global_position
+	for i in range(60):
+		await physics_frame
+	player.set_joystick_dir(Vector2.ZERO)
+	var moved: float = player.global_position.distance_to(start_pos)
+	_check(moved > 100.0, "Spieler läuft (Joystick): %.0f px in 1s" % moved)
+
+	# --- Kämpfen: Spieler neben einen Schleim stellen und angreifen ---
+	var slime: ShadowSlime = null
+	for node in get_nodes_in_group("attackable"):
+		if node is ShadowSlime:
+			slime = node as ShadowSlime
+			break
+	_check(slime != null, "Schleim vorhanden")
+	if slime:
+		player.global_position = slime.global_position + Vector2(30, 0)
+		var slime_hp_before: int = slime.hp
+		player._attack_timer = 0.0
+		player.try_attack()
+		_check(slime.hp < slime_hp_before, "Angriff trifft Schleim (HP %d -> %d)" % [slime_hp_before, slime.hp])
+		# Schleim totprügeln
+		var exp_before: int = player.exp
+		var coins_before: int = player.coins
+		var guard := 0
+		while is_instance_valid(slime) and guard < 20:
+			player._attack_timer = 0.0
+			player.try_attack()
+			await physics_frame
+			guard += 1
+		_check(not is_instance_valid(slime), "Schleim stirbt nach Angriffen")
+		_check(player.exp > exp_before, "EXP gutgeschrieben (%d -> %d)" % [exp_before, player.exp])
+		_check(player.coins > coins_before, "Münzen gutgeschrieben (%d -> %d)" % [coins_before, player.coins])
+
+	# --- Kristall: zerschlagen ---
+	var crystal: ShadowCrystal = null
+	for node in get_nodes_in_group("attackable"):
+		if node is ShadowCrystal:
+			crystal = node as ShadowCrystal
+			break
+	_check(crystal != null, "Schatten-Kristall vorhanden")
+	if crystal:
+		player.global_position = crystal.global_position + Vector2(30, 0)
+		var coins_before2: int = player.coins
+		var guard2 := 0
+		while crystal.hp > 0 and guard2 < 20:
+			player._attack_timer = 0.0
+			player.try_attack()
+			await physics_frame
+			guard2 += 1
+		_check(crystal.hp <= 0 or not crystal.is_in_group("attackable"), "Kristall zerschlagen")
+		_check(player.coins > coins_before2, "Kristall-Loot: Münzen (%d -> %d)" % [coins_before2, player.coins])
+
+	# --- Level-Up ---
+	var level_before: int = player.level
+	player.gain_exp(500)
+	_check(player.level > level_before, "Level-Up funktioniert (Level %d -> %d)" % [level_before, player.level])
+	_check(player.max_hp > 100, "Max-HP steigt mit Level (%d)" % player.max_hp)
+
+	# --- Ergebnis ---
+	if _failures.is_empty():
+		print("=== ALLE TESTS BESTANDEN ===")
+	else:
+		print("=== FEHLER: %d Tests fehlgeschlagen: %s ===" % [_failures.size(), ", ".join(_failures)])
+	quit(1 if not _failures.is_empty() else 0)
