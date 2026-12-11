@@ -1,6 +1,6 @@
 # Shadow-Reich: Brudis Welt — Zusammenfassung (Stand: 11.12.2026)
 
-**Version:** 1.4 (Admin) — **258 von 258 Tests bestanden**
+**Version:** 1.5 (Groß wie Metin2) — **287 von 287 Tests bestanden**
 **Engine:** Godot 4.3 (kostenlos) — **GitHub:** https://github.com/jobundgeld-byte/Shadow-reich-game
 **Rechtssicher:** Alles eigene Namen/Designs, kein Metin2-Copy. Hinweis im Spiel: „Eigenständiges Spiel. Nicht verbunden mit, nicht gesponsert von, nicht genehmigt von WEBZEN oder Gameforge."
 
@@ -39,7 +39,7 @@
 
 ## 4. Bonus-System (PvM / PvP, Metin2-Konzept, eigene Namen)
 
-Ausrüstung hat 3 Slots: **Waffe, Rüstung, Amulett**. Jedes Item hat 1–2 zufällige Boni. **„Bonus ändern"** kostet 50 Münzen (neu würfeln).
+Ausrüstung hat 8 Slots: **Waffe, Rüstung, Amulett, Helm, Stiefel, Schild, Ring, Kette**. Jedes Item hat 1–3 zufällige Boni. **„Bonus ändern"** kostet 50 Münzen (neu würfeln).
 
 | Bonus | Wirkung | PvM / PvP |
 |---|---|---|
@@ -57,7 +57,7 @@ Man baut sich verschiedene Sets: eins zum Farmen (Monster-Bonus), eins fürs PvP
 
 ## 5. Quests (Haupt + Tages + Story + Nebenquests)
 
-**Hauptstory „Der Schatten-König" (Lvl 1–99, nacheinander):**
+**Hauptstory „Der Schatten-König" (Lvl 1–100, nacheinander):**
 1. Die Dunkelheit erwacht (5 Schleime) → +20 Münzen
 2. Der erste Kristall (3 Kristalle) → +50 Münzen
 3. Die Wölfe des Waldes (10 Wölfe) → +80 Münzen
@@ -67,7 +67,10 @@ Man baut sich verschiedene Sets: eins zum Farmen (Monster-Bonus), eins fürs PvP
 7. Herz-Sammler (5 Herzen) → +200 Münzen
 8. Arena-Champion (20 Rivalen) → +250 Münzen
 9. Die tiefe Höhle (Tiefe 50) → +300 Münzen
-10. **FINALE: Der Schatten-König (10 Herzen, ab Lvl 90) → +500 Münzen + SCHLÜSSEL zum Item-Shop (1 Echtgeld-Item gratis)**
+10. Der Schatten-König (10 Herzen, ab Lvl 90) → +500 Münzen
+11. Die letzte Prüfung (30 Rivalen, ab Lvl 95) → +400 Münzen
+12. Tiefster Abgrund (Tiefe 100, ab Lvl 98) → +500 Münzen
+13. **FINALE: Der Schatten-König (Boss 5x, ab Lvl 100) → +1000 Münzen + SCHLÜSSEL zum Item-Shop (1 Echtgeld-Item gratis)**
 
 **Haupt-Questreihe (Herz):**
 - Das erste Herz (1 Herz) → +50 Münzen
@@ -84,12 +87,15 @@ Man baut sich verschiedene Sets: eins zum Farmen (Monster-Bonus), eins fürs PvP
 - **Rüstung:** Gut gerüstet (Rüstung kaufen) → +30 | Eisenhaut (Level 10) → +50
 - **Verbessern:** Bonus-Jäger (3x neu würfeln) → +40 | Perfekte Boni (20 Erz sammeln) → +60
 - **Fähigkeiten:** Skill-Meister (20x Skill) → +30 | Spezialist (Level 5) → +50
+- **Farmen (für alles was es gibt):** Splitter-Jäger (50 Splitter) → +60 | Erz-Sammler (50 Erz) → +80 | Schleim-Plage (100 Schleime) → +100 | Wolfs-Rudel (100 Wölfe) → +120 | Kristall-Meister (50 Kristalle) → +150 | Boss-Jäger (Boss 10x) → +300
 
 QUESTS-Button oben links, Fortschritt (x/y), Kategorie in [Klammern], „Abholen"-Button bei fertiger Quest.
 
 ## 6. Shop & Handel
 
 **Shop (im Dorf, SHOP-Button):** Heiltrank 10, Schwert-Upgrade +3 Schaden 50, Schutz-Stein 25, Schatten-Rüstung 100, Schatten-Amulett 80 — alles nur In-Game-Münzen, kein Echtgeld.
+
+**Ausrüstungs-Katalog (im Shop: „Ausrüstungs-Katalog"):** 55+ Items in Stufen — 20 Waffen (4 Klassen × 5 Stufen, Lvl 1–80, +0 bis +25 Schaden), 10 Rüstungen (Lvl 1–90, +0 bis +100 HP), 25 Accessoires (Helm/Stiefel/Schild/Ring/Kette, je 5 Stufen, Lvl 10–90). Kaufen mit Münzen, Level-Sperre, 1–3 zufällige Boni.
 
 **Handel (in der Arena, Shop-Zone, HANDEL-Button):** Splitter verkaufen 5/Stk, Erz 10/Stk, Herz 50/Stk, Duell-Trank kaufen (+50 HP, 15 Münzen).
 
@@ -99,13 +105,13 @@ Kristall-Zerstörer (10 Kristalle), Wolf-Jäger (50 Wölfe), Schleim-Jäger (25 
 
 ## 8. Weitere Systeme
 
-- **Level 1–99:** 100 EXP + 50 pro Level, +15 Max-HP, +3 Schaden pro Level-Up.
+- **Level 1–100:** 100 EXP + 50 pro Level, +15 Max-HP, +3 Schaden pro Level-Up. Max-Level 100.
 - **Spezial-Attacken (SPEZIAL-Button, ab Level 5):** Krieger Schatten-Schlag (AoE), Klinge Doppel-Klinge (2x Schaden), Magier Schatten-Feuer (Fern, groß), Heiler Heil-Kreis (+20 HP/s für 5 s).
 - **Werkbank & Alchemie (WERKBANK-Button):** Heiltrank (3 Splitter), Starker Heiltrank (2 Erz + 1 Splitter, +60 HP), Schutz-Stein (3 Erz), Schatten-Klinge (5 Erz + 10 Splitter, Waffe mit 2 Boni).
 - **Mount:** Schatten-Wolf ab Level 20 (Reiter-Quest) — +30% Tempo, Wolf läuft hinter dir her.
 - **Gilden-System (GILDE-Button):** Gilde gründen (100 Münzen, eigener Name), Gilden-Level 1–10 (Kill +1, Quest +10, Boss +50 EXP), 3 NPC-Mitglieder (Schatten-Lena, Blitz-Max, Mond-Kai) + Gilden-Chat, Gilden-Turnier jeden Sonntag (10 Rivalen besiegen = Turnier-Sieg + 200 Münzen).
 - **Administrator (ADMIN-Button, nur Benny):** Login mit Name „Benny" + Code „BRUDI". Admin-Chat mit Brudi (Bug/Idee reinschreiben, Brudi liest es und fixt/baut es). Admin-Inventar: alle 15 Items gelistet (Splitter, Tränke, Erz, Herz, Schutz-Stein, Schlüssel, Waffen/Rüstung/Amulette, 1000 Münzen, Mount, Level +5) — „Geben"-Button, direkt benutzen.
-- **Item-Shop (Echtgeld, ITEM-SHOP-Button):** Starter-Paket 0,99 € (500 Münzen), 1000 Münzen 1,99 €, 3000 Münzen 4,99 €, Schutz-Stein 2,99 €, Mini-Shadow Pet 4,99 €. Mit dem Schlüssel aus dem Hauptstory-Finale wählst du 1 Item gratis.
+- **Item-Shop (Echtgeld, ITEM-SHOP-Button):** 12 Items — Starter-Paket 0,99 € (500 Münzen), 1000 Münzen 1,99 €, 3000 Münzen 4,99 €, 10000 Münzen 9,99 €, Schutz-Stein 2,99 €, 5x Schutz-Stein 9,99 €, Mini-Shadow Pet 4,99 €, EXP-Ring 4,99 €, Diebes-Handschuh 2,99 €, Brudi-Pass 4,99 €/Monat, Schatten-König-Pass 9,99 €/Monat, Brudi-Rüstung (Skin) 9,99 €. Mit dem Schlüssel aus dem Hauptstory-Finale wählst du 1 Item gratis.
 - **Inventar (TASCHE):** Splitter, Trank (+30 HP), Starker Trank (+60 HP), Erz, Herz, Schutz-Stein, Schlüssel. TRANK-Button heilt (starken zuerst).
 - **Welt-Chat (CHAT-Button):** Log, Eingabe, Senden, /hilfe, System-Nachrichten (Willkommen, Level-Up, Kristall, Quest fertig). Titel vor dem Namen.
 - **Ideen-Formular (💬-Button):** Titel, Beschreibung, Kategorie (Neuer Boss / Waffe / Map / Bug / Sonstiges), speichert in ideas.json.
@@ -125,4 +131,4 @@ Kristall-Zerstörer (10 Kristalle), Wolf-Jäger (50 Wölfe), Schleim-Jäger (25 
 
 ---
 
-**Gesamt:** 258/258 Tests bestanden. Alle Features getestet, auf GitHub + Google Drive gesichert.
+**Gesamt:** 287/287 Tests bestanden. Alle Features getestet, auf GitHub + Google Drive gesichert.
