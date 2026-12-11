@@ -817,6 +817,137 @@ offset_bottom = -70.0
 theme_override_font_sizes/font_size = 20
 text = "Höhle betreten"
 
+[node name="EnterForestButton" type="Button" parent="UI"]
+visible = false
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -120.0
+offset_right = 110.0
+offset_bottom = -70.0
+theme_override_font_sizes/font_size = 20
+text = "Kristall-Wald betreten"
+
+[node name="LeaveForestButton" type="Button" parent="UI"]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 250.0
+offset_right = -16.0
+offset_bottom = 298.0
+theme_override_font_sizes/font_size = 20
+text = "Dorf"
+
+[node name="MerchantButton" type="Button" parent="UI"]
+visible = false
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -180.0
+offset_right = 110.0
+offset_bottom = -130.0
+theme_override_font_sizes/font_size = 20
+text = "Händler"
+
+[node name="MerchantPanel" type="Panel" parent="UI"]
+visible = false
+theme_override_styles/panel = SubResource("StyleBoxFlat_inv_panel")
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -150.0
+offset_right = 180.0
+offset_bottom = 150.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/MerchantPanel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = -14.0
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="UI/MerchantPanel/VBox"]
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 24
+text = "Wald-Händler"
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="UI/MerchantPanel/VBox"]
+theme_override_font_sizes/font_size = 16
+text = "Der Händler im Kristall-Wald verkauft Tränke und Material."
+autowrap_mode = 2
+
+[node name="BuyPotionRow" type="HBoxContainer" parent="UI/MerchantPanel/VBox"]
+theme_override_constants/separation = 8
+
+[node name="PotionLabel" type="Label" parent="UI/MerchantPanel/VBox/BuyPotionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Heiltrank (+30 HP) - 10 Münzen"
+
+[node name="BuyPotionButton" type="Button" parent="UI/MerchantPanel/VBox/BuyPotionRow"]
+custom_minimum_size = Vector2(90, 40)
+theme_override_font_sizes/font_size = 18
+text = "Kaufen"
+
+[node name="BuyStrongPotionRow" type="HBoxContainer" parent="UI/MerchantPanel/VBox"]
+theme_override_constants/separation = 8
+
+[node name="StrongPotionLabel" type="Label" parent="UI/MerchantPanel/VBox/BuyStrongPotionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Starker Heiltrank (+60 HP) - 25 Münzen"
+
+[node name="BuyStrongPotionButton" type="Button" parent="UI/MerchantPanel/VBox/BuyStrongPotionRow"]
+custom_minimum_size = Vector2(90, 40)
+theme_override_font_sizes/font_size = 18
+text = "Kaufen"
+
+[node name="BuyShardRow" type="HBoxContainer" parent="UI/MerchantPanel/VBox"]
+theme_override_constants/separation = 8
+
+[node name="ShardLabel" type="Label" parent="UI/MerchantPanel/VBox/BuyShardRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Schatten-Splitter kaufen - 10 Münzen"
+
+[node name="BuyShardButton" type="Button" parent="UI/MerchantPanel/VBox/BuyShardRow"]
+custom_minimum_size = Vector2(90, 40)
+theme_override_font_sizes/font_size = 18
+text = "Kaufen"
+
+[node name="BuyOreRow" type="HBoxContainer" parent="UI/MerchantPanel/VBox"]
+theme_override_constants/separation = 8
+
+[node name="OreLabel" type="Label" parent="UI/MerchantPanel/VBox/BuyOreRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Schatten-Erz kaufen - 20 Münzen"
+
+[node name="BuyOreButton" type="Button" parent="UI/MerchantPanel/VBox/BuyOreRow"]
+custom_minimum_size = Vector2(90, 40)
+theme_override_font_sizes/font_size = 18
+text = "Kaufen"
+
+[node name="CloseButton" type="Button" parent="UI/MerchantPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
+theme_override_font_sizes/font_size = 18
+text = "Schliessen"
+
 [node name="LeaveCaveButton" type="Button" parent="UI"]
 visible = false
 anchor_left = 1.0

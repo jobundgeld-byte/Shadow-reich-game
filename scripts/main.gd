@@ -18,6 +18,16 @@ const HOUSE_TEX := preload("res://assets/sprites/house.png")
 const TREE_TEX := preload("res://assets/sprites/tree.png")
 const GROUND_TEX := preload("res://assets/sprites/ground.png")
 const CAVE_GROUND_TEX := preload("res://assets/sprites/cave_ground.png")
+const FOREST_GROUND_TEX := preload("res://assets/sprites/forest_ground.png")
+const FOREST_GATE_POS := Vector2(1520, 200)
+const FOREST_MERCHANT_POS := Vector2(800, 200)
+const FOREST_CRYSTAL_POSITIONS := [Vector2(300, 300), Vector2(1300, 300), Vector2(300, 1000), Vector2(1300, 1000), Vector2(800, 600)]
+var _forest_mode := false
+var _forest_gate_sprite: Sprite2D
+var _forest_merchant_sprite: Sprite2D
+var _forest_crystals: Array = []
+var _forest_boss: ShadowEnemy = null
+var _forest_boss_respawn_timer := 0.0
 const CAVE_ENTRANCE_TEX := preload("res://assets/sprites/cave_entrance.png")
 const STAIRS_TEX := preload("res://assets/sprites/stairs.png")
 const CAVE_ENTRANCE_POS := Vector2(1520, 1000)
@@ -83,6 +93,15 @@ const RIVAL_NAMES := ["Rot-Krieger", "Violett-Magier", "Grün-Klinge"]
 @onready var _depth_label: Label = $UI/DepthLabel
 @onready var _enter_cave_button: Button = $UI/EnterCaveButton
 @onready var _leave_cave_button: Button = $UI/LeaveCaveButton
+@onready var _enter_forest_button: Button = $UI/EnterForestButton
+@onready var _leave_forest_button: Button = $UI/LeaveForestButton
+@onready var _merchant_button: Button = $UI/MerchantButton
+@onready var _merchant_panel: Panel = $UI/MerchantPanel
+@onready var _buy_merchant_potion: Button = $UI/MerchantPanel/VBox/BuyPotionRow/BuyPotionButton
+@onready var _buy_merchant_strong: Button = $UI/MerchantPanel/VBox/BuyStrongPotionRow/BuyStrongPotionButton
+@onready var _buy_merchant_shard: Button = $UI/MerchantPanel/VBox/BuyShardRow/BuyShardButton
+@onready var _buy_merchant_ore: Button = $UI/MerchantPanel/VBox/BuyOreRow/BuyOreButton
+@onready var _merchant_close: Button = $UI/MerchantPanel/VBox/CloseButton
 # Schatten-Boss
 @onready var _boss_bar: ProgressBar = $UI/BossBar
 @onready var _boss_label: Label = $UI/BossBar/BossLabel
@@ -510,6 +529,19 @@ func _build_decoration() -> void:
 	_cave_entrance_sprite.position = CAVE_ENTRANCE_POS
 	_cave_entrance_sprite.z_index = 1
 	add_child(_cave_entrance_sprite)
+	# Kristall-Wald: Tor im Nordosten (grün eingefärbt), Händler im Wald
+	_forest_gate_sprite = Sprite2D.new()
+	_forest_gate_sprite.texture = CAVE_ENTRANCE_TEX
+	_forest_gate_sprite.position = FOREST_GATE_POS
+	_forest_gate_sprite.modulate = Color(0.5, 1.0, 0.5)
+	_forest_gate_sprite.z_index = 1
+	add_child(_forest_gate_sprite)
+	_forest_merchant_sprite = Sprite2D.new()
+	_forest_merchant_sprite.texture = SHOP_TENT_TEX
+	_forest_merchant_sprite.position = FOREST_MERCHANT_POS
+	_forest_merchant_sprite.visible = false
+	_forest_merchant_sprite.z_index = 1
+	add_child(_forest_merchant_sprite)
 	# Arena-Tor im Südwesten (Schatten-Arena: Handelsmap, offenes PvP, außer im Shop)
 	_arena_gate_sprite = Sprite2D.new()
 	_arena_gate_sprite.texture = CAVE_ENTRANCE_TEX
@@ -628,6 +660,124 @@ func _leave_cave() -> void:
 	player.position = CAVE_ENTRANCE_POS + Vector2(-80, 40)
 	_spawn_enemies()
 	_show_toast("Zurück im Dorf.")
+
+# ===== KRISTALL-WALD (eigene Map: mehr Kristalle, eigene Bosse, Wald-Händler) =====
+func _enter_forest() -> void:
+	if _forest_mode or _cave_mode or _arena_mode:
+		return
+	_forest_mode = true
+	# Dorf-Gegner weg, Kristall weg (außer Reichweite)
+	for node in get_tree().get_nodes_in_group("attackable"):
+		if node is ShadowEnemy:
+			node.queue_free()
+	if _crystal_ref:
+		_crystal_ref.position = Vector2(-1000, -1000)
+	# Wald: grüner Boden, Tor verstecken, Händler zeigen
+	_ground_sprite.texture = FOREST_GROUND_TEX
+	_forest_gate_sprite.visible = false
+	_forest_merchant_sprite.visible = true
+	_enter_forest_button.visible = false
+	# Spieler startet am Wald-Eingang
+	player.position = Vector2(800, 1000)
+	_leave_forest_button.visible = true
+	_show_toast("Du betrittst den Kristall-Wald! 5 Kristalle, ein Wald-Riese und ein Händler.")
+	_chat_panel.add_system("Du betrittst den Kristall-Wald. Zerschlage die Kristalle und besiege den Wald-Riesen!")
+	_spawn_forest()
+
+func _leave_forest() -> void:
+	if not _forest_mode:
+		return
+	_forest_mode = false
+	_clear_forest()
+	# Dorf zurück: heller Boden, Kristall zurück, Tor wieder da
+	_ground_sprite.texture = GROUND_TEX
+	_forest_gate_sprite.visible = true
+	_forest_merchant_sprite.visible = false
+	_merchant_button.visible = false
+	_merchant_panel.visible = false
+	if _crystal_ref:
+		_crystal_ref.position = _crystal_pos
+	_leave_forest_button.visible = false
+	# Spieler kommt am Wald-Tor wieder raus
+	player.position = FOREST_GATE_POS + Vector2(-80, 40)
+	_spawn_enemies()
+	_show_toast("Zurück im Dorf.")
+
+func _clear_forest() -> void:
+	for c in _forest_crystals:
+		if is_instance_valid(c):
+			c.queue_free()
+	_forest_crystals.clear()
+	for node in get_tree().get_nodes_in_group("attackable"):
+		if node is ShadowEnemy:
+			node.queue_free()
+	_forest_boss = null
+
+func _spawn_forest() -> void:
+	_clear_forest()
+	# 5 Kristalle im Wald (eigene Positionen)
+	for pos in FOREST_CRYSTAL_POSITIONS:
+		var crystal = CRYSTAL_SCENE.instantiate()
+		crystal.position = pos
+		add_child(crystal)
+		_forest_crystals.append(crystal)
+	# Wald-Gegner: 6 Schleime + 4 Wölfe
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	for i in 6:
+		var slime = ENEMY_SCENE.instantiate()
+		slime.position = Vector2(rng.randf_range(150, 1450), rng.randf_range(150, 1050))
+		add_child(slime)
+	for i in 4:
+		var wolf = WOLF_SCENE.instantiate()
+		wolf.position = Vector2(rng.randf_range(150, 1450), rng.randf_range(150, 1050))
+		add_child(wolf)
+	# Wald-Boss: Wald-Riese (großer Wolf)
+	_spawn_forest_boss()
+
+## Wald-Boss: großer Wolf, skaliert mit Level, droppt garantiert ein Schatten-Herz
+func _spawn_forest_boss() -> void:
+	var boss = WOLF_SCENE.instantiate()
+	boss.position = Vector2(800, 500)
+	boss.scale = Vector2(2.0, 2.0)
+	boss.max_hp = 200 + player.level * 30
+	boss.hp = boss.max_hp
+	boss.damage = 12 + player.level
+	boss.exp_reward = 80 + player.level * 10
+	boss.coins_min = 30
+	boss.coins_max = 50
+	boss.drop_heart_chance = 1.0
+	add_child(boss)
+	_forest_boss = boss
+	_forest_boss_respawn_timer = 60.0
+	boss.died.connect(func() -> void:
+		_forest_boss = null
+		_forest_boss_respawn_timer = 60.0
+		_show_toast("Wald-Riese besiegt! Nächster Wald-Riese in 60 Sekunden.")
+		_chat_panel.add_system("Wald-Riese besiegt! Nächster Wald-Riese in 60 Sekunden.")
+		_record_quest("boss", 1)
+		_record_damage()
+		_guild_add_exp(50)
+	)
+
+# ===== WALD-HÄNDLER (Tränke + Material kaufen) =====
+func _toggle_merchant() -> void:
+	_merchant_panel.visible = not _merchant_panel.visible
+	if _merchant_panel.visible:
+		_merchant_button.visible = false
+	else:
+		_merchant_button.visible = player.global_position.distance_to(FOREST_MERCHANT_POS) < 120.0
+
+func _buy_merchant_item(item_id: String, price: int) -> void:
+	if player.coins < price:
+		_show_toast("Nicht genug Schatten-Münzen! (%d nötig)" % price)
+		return
+	player.coins -= price
+	player.coins_changed.emit(player.coins)
+	player.add_item(item_id, 1)
+	var item_name: String = {"potion": "Heiltrank", "strong_potion": "Starker Heiltrank", "shard": "Schatten-Splitter", "ore": "Schatten-Erz"}.get(item_id, item_id)
+	_show_toast("%s gekauft! (-%d Münzen)" % [item_name, price])
+	_chat_panel.add_system("Wald-Händler: %s gekauft." % item_name)
 
 func _clear_cave_enemies() -> void:
 	for e in _cave_enemies:
@@ -1412,6 +1562,14 @@ func _connect_ui() -> void:
 	_ach_close.pressed.connect(_toggle_achievements)
 	_enter_cave_button.pressed.connect(_enter_cave)
 	_leave_cave_button.pressed.connect(_leave_cave)
+	_enter_forest_button.pressed.connect(_enter_forest)
+	_leave_forest_button.pressed.connect(_leave_forest)
+	_merchant_button.pressed.connect(_toggle_merchant)
+	_merchant_close.pressed.connect(_toggle_merchant)
+	_buy_merchant_potion.pressed.connect(func() -> void: _buy_merchant_item("potion", 10))
+	_buy_merchant_strong.pressed.connect(func() -> void: _buy_merchant_item("strong_potion", 25))
+	_buy_merchant_shard.pressed.connect(func() -> void: _buy_merchant_item("shard", 10))
+	_buy_merchant_ore.pressed.connect(func() -> void: _buy_merchant_item("ore", 20))
 	_skill_button.pressed.connect(_use_skill)
 	_krieger_button.pressed.connect(func() -> void: _apply_class("krieger"))
 	_klinge_button.pressed.connect(func() -> void: _apply_class("klinge"))
@@ -1657,9 +1815,19 @@ func _process(delta: float) -> void:
 		if _toast_timer <= 0.0:
 			_toast.visible = false
 	# Höhlen-Eingang: Button zeigen, wenn der Spieler nah dran ist (nur im Dorf)
-	if not _cave_mode and not _arena_mode and player:
+	if not _cave_mode and not _arena_mode and not _forest_mode and player:
 		_enter_cave_button.visible = player.global_position.distance_to(CAVE_ENTRANCE_POS) < 110.0
 		_enter_arena_button.visible = player.global_position.distance_to(ARENA_GATE_POS) < 110.0
+		_enter_forest_button.visible = player.global_position.distance_to(FOREST_GATE_POS) < 110.0
+	# Kristall-Wald: Händler-Button zeigen, wenn der Spieler nah am Händler ist
+	if _forest_mode and player:
+		_merchant_button.visible = player.global_position.distance_to(FOREST_MERCHANT_POS) < 120.0
+		# Wald-Boss nach 60 s wieder spawnen (Wald bleibt belebt)
+		if _forest_boss == null or not is_instance_valid(_forest_boss):
+			_forest_boss_respawn_timer -= delta
+			if _forest_boss_respawn_timer <= 0.0:
+				_spawn_forest_boss()
+				_show_toast("Der Wald-Riese ist wieder da!")
 	# Arena: Handels-Button zeigen, wenn der Spieler in der Shop-Zone ist
 	if _arena_mode and player:
 		_trade_button.visible = is_in_shop_zone(player.global_position)

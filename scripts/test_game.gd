@@ -819,6 +819,36 @@ func _run() -> void:
 	# ===== ITEM-SHOP ERWEITERT (12 Items) =====
 	_check(main_node.ITEMSHOP_ITEMS.size() >= 12, "Item-Shop: Mindestens 12 Echtgeld-Items (%d)" % main_node.ITEMSHOP_ITEMS.size())
 
+	# ===== KRISTALL-WALD (eigene Map) =====
+	_check(main_node.FOREST_CRYSTAL_POSITIONS.size() == 5, "Wald: 5 Kristall-Positionen")
+	main_node._enter_forest()
+	_check(main_node._forest_mode, "Wald: Wald-Modus aktiv nach Betreten")
+	_check(main_node._forest_crystals.size() == 5, "Wald: 5 Kristalle im Wald")
+	_check(main_node._forest_boss != null and is_instance_valid(main_node._forest_boss), "Wald: Wald-Riese (Boss) gespawnt")
+	_check(main_node._forest_boss.scale.x == 2.0, "Wald: Wald-Riese ist groß (Skala 2.0)")
+	_check(main_node._forest_boss.drop_heart_chance == 1.0, "Wald: Wald-Riese droppt garantiert ein Herz")
+	_check(main_node._forest_merchant_sprite.visible, "Wald: Wald-Händler sichtbar")
+	# Wald-Händler: Trank + Splitter kaufen
+	player.coins = 100
+	player.coins_changed.emit(player.coins)
+	var potions_forest: int = player.inventory.get("potion", 0)
+	main_node._buy_merchant_item("potion", 10)
+	_check(player.inventory.get("potion", 0) == potions_forest + 1, "Wald: Händler verkauft Heiltrank")
+	_check(player.coins == 90, "Wald: Heiltrank kostet 10 Münzen (90 übrig)")
+	var shards_forest: int = player.inventory.get("shard", 0)
+	main_node._buy_merchant_item("shard", 10)
+	_check(player.inventory.get("shard", 0) == shards_forest + 1, "Wald: Händler verkauft Splitter")
+	# Wald-Händler-Panel öffnet sich
+	main_node._toggle_merchant()
+	_check(main_node._merchant_panel.visible, "Wald: Händler-Panel öffnet sich")
+	main_node._toggle_merchant()
+	_check(not main_node._merchant_panel.visible, "Wald: Händler-Panel schließt sich")
+	# Wald verlassen: zurück im Dorf
+	main_node._leave_forest()
+	_check(not main_node._forest_mode, "Wald: Wald-Modus aus nach Verlassen")
+	_check(main_node._forest_crystals.is_empty(), "Wald: Kristalle weg nach Verlassen")
+	_check(main_node._forest_gate_sprite.visible, "Wald: Wald-Tor wieder sichtbar")
+
 	# --- Ergebnis ---
 	if _failures.is_empty():
 		print("=== ALLE TESTS BESTANDEN ===")
