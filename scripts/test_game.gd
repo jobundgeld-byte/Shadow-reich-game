@@ -40,10 +40,10 @@ func _run() -> void:
 	_check(moved > 100.0, "Spieler läuft (Joystick): %.0f px in 1s" % moved)
 
 	# --- Kämpfen: Spieler neben einen Schleim stellen und angreifen ---
-	var slime: ShadowSlime = null
+	var slime: ShadowEnemy = null
 	for node in get_nodes_in_group("attackable"):
-		if node is ShadowSlime:
-			slime = node as ShadowSlime
+		if node is ShadowEnemy and node.max_hp == 30:
+			slime = node as ShadowEnemy
 			break
 	_check(slime != null, "Schleim vorhanden")
 	if slime:
@@ -89,6 +89,48 @@ func _run() -> void:
 	player.gain_exp(500)
 	_check(player.level > level_before, "Level-Up funktioniert (Level %d -> %d)" % [level_before, player.level])
 	_check(player.max_hp > 100, "Max-HP steigt mit Level (%d)" % player.max_hp)
+
+	# ===== SCHRITT 2: Kristall-Wald + Wolf + Drops + Inventar =====
+	# --- Wolf vorhanden + stärker als Schleim ---
+	var wolf: ShadowEnemy = null
+	for node in get_nodes_in_group("attackable"):
+		if node is ShadowEnemy and node.max_hp == 55:
+			wolf = node as ShadowEnemy
+			break
+	_check(wolf != null, "Schatten-Wolf vorhanden (Kristall-Wald)")
+	if wolf:
+		_check(wolf.damage == 10, "Wolf-Schaden = 10 (stärker als Schleim)")
+		_check(wolf.exp_reward == 22, "Wolf-EXP = 22")
+		# Wolf angreifen und töten
+		player.global_position = wolf.global_position + Vector2(30, 0)
+		var guard3 := 0
+		while is_instance_valid(wolf) and guard3 < 25:
+			player._attack_timer = 0.0
+			player.try_attack()
+			await physics_frame
+			guard3 += 1
+		_check(not is_instance_valid(wolf), "Wolf stirbt nach Angriffen")
+
+	# --- Drop: Item spawnen + einsammeln ---
+	_check(main_node != null, "Main-Szene erreichbar für Drops")
+	if main_node != null and main_node.has_method("spawn_drop"):
+		main_node.spawn_drop("potion", player.global_position + Vector2(10, 0))
+		await physics_frame
+		await physics_frame
+		var potions: int = player.item_count("potion")
+		_check(potions >= 1, "Heiltrank-Drop eingesammelt (Anzahl: %d)" % potions)
+		# Trank benutzen: HP vorher senken, dann heilen
+		player.hp = 50
+		var healed: bool = player.use_potion()
+		_check(healed, "Heiltrank benutzbar")
+		_check(player.hp == 80, "Heiltrank heilt +30 HP (50 -> %d)" % player.hp)
+		_check(player.item_count("potion") == potions - 1, "Heiltrank verbraucht (Anzahl: %d)" % player.item_count("potion"))
+
+	# --- Inventar: Splitter + Erz direkt hinzufügen ---
+	player.add_item("shard", 3)
+	player.add_item("ore", 2)
+	_check(player.item_count("shard") == 3, "Schatten-Splitter im Inventar: 3")
+	_check(player.item_count("ore") == 2, "Schatten-Erz im Inventar: 2")
 
 	# --- Ergebnis ---
 	if _failures.is_empty():

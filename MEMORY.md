@@ -21,6 +21,7 @@ Rechtshinweis im Spiel + Store: "Eigenständiges Spiel. Nicht verbunden mit, nic
 ## Was gebaut wurde
 ### Schritt 1 (2026-12-11): Startdorf + Laufen + Kämpfen — FERTIG + GETESTET
 - Godot 4.3 installiert (~/workspace/shadow-reich-game/tools/godot).
+- GitHub: Account jobundgeld-byte (Benny, 2026-12-11). Repo "shadow-reich-game" noch NICHT angelegt — Benny tippt den Namen selbst ein (github.com/new offen, Owner jobundgeld-byte, Public voreingestellt).
 - Projekt: 2D, 1280x720, Stretch canvas_items, GL Compatibility (für alte Android-Geräte), Touch-Emulation an.
 - Sprites (alle neu, mit Code gezeichnet, PIL): player.png (Schatten-Krieger), slime.png (Schatten-Schleim), crystal.png (Schatten-Kristall), tree.png, house.png, grass.png, path.png, ground.png (1600x1200 Dorf-Boden mit Platz + Steinwegen).
 - Scripts: player.gd (Laufen, Angriff, HP/EXP/Level/Münzen, Auto-Angriff, Respawn), enemy.gd (Schleim-KI: Aggro 260px, Angriff, stirbt -> EXP+Münzen), crystal.gd (HP 50, zerschlagen -> Loot, Respawn 30s), joystick.gd (virtueller Joystick, Touch+Maus), main.gd (Dorf aufbauen, Spawns, Kamera, UI).
@@ -29,6 +30,16 @@ Rechtshinweis im Spiel + Store: "Eigenständiges Spiel. Nicht verbunden mit, nic
 - Input: WASD/Pfeile (Tastatur) + Joystick (Touch).
 - Selbst-Check: 14/14 Tests bestanden (Laufen 216px/s, Angriff 12 Schaden, Schleim stirbt, EXP +10, Münzen, Kristall zerschlagen +10 Münzen, Level-Up 1->4, Max-HP 145). Main-Szene lief 600 Frames (10s) headless ohne Fehler.
 - Balance (Schritt 1): Spieler HP 100, Schaden 12, Speed 220, Angriffs-Reichweite 78, Cooldown 0,45s. Schleim HP 30, Schaden 6, Speed 62, EXP 10, Münzen 1-3. Kristall HP 50, Loot 5-10 Münzen + 25 EXP, Respawn 30s. Level: 100 EXP + 50 pro Level, +15 Max-HP, +3 Schaden pro Level.
+
+### Schritt 2 (2026-12-11): Kristall-Wald + 2. Gegner + Drop-System + Inventar — FERTIG + GETESTET
+- Kristall-Wald im Osten (dunkle Fläche, dichte Bäume, Schild "Kristall-Wald").
+- 2. Gegner: Schatten-Wolf (HP 55, Schaden 10, Speed 110, Aggro 320, EXP 22, Münzen 2-5). Gegner-Logik auf @export umgestellt (enemy.gd = ShadowEnemy, Schleim + Wolf nutzen dasselbe Skript).
+- Drop-System: Gegner droppen Schatten-Splitter (35% Schleim / 45% Wolf), Heiltrank (20%/25%), Schatten-Erz (10%/15%). Items schweben auf dem Boden, werden beim Drüberlaufen eingesammelt.
+- Inventar: TASCHE-Button öffnet Panel (Splitter/Trank/Erz mit Anzahl), TRANK-Button benutzt Heiltrank (+30 HP, wird verbraucht).
+- Neue Sprites: wolf.png, shard.png, potion.png, ore.png (alle neu gezeichnet).
+- Selbst-Check: 26/26 Tests bestanden (14 aus Schritt 1 + 12 neu: Wolf da/stärker/stirbt, Drop eingesammelt, Trank heilt +30 und wird verbraucht, Inventar zählt). Main-Szene lief 600 Frames ohne Fehler.
+- Balance (Schritt 2): Wolf HP 55, Schaden 10, Speed 110, EXP 22. Heiltrank +30 HP. Kristall-Wald = Farmgebiet für Wölfe.
+- Nächster Schritt: Ideen-Formular (💬-Button) + Shop-Test (Schritt 3) — dann Version 1.0.
 
 ## Gelerntes Wissen
 - Godot 4 GDScript: `:=` braucht einen klar typisierten Wert. Funktionen, die Node oder null zurückgeben, müssen `-> Node2D` deklariert sein, sonst Parse-Fehler "Cannot infer the type".
@@ -40,12 +51,15 @@ Rechtshinweis im Spiel + Store: "Eigenständiges Spiel. Nicht verbunden mit, nic
 - Godot 4.3 läuft headless in dieser Umgebung; GDScript-Typinferenz ist strikt bei `:=`.
 - Ein virtueller Joystick + Touch-Steuerung lässt sich in Godot mit einem Control + _gui_input bauen.
 - Automatisierte Spieltests (SceneTree-Skript) fangen Logik-Fehler, bevor ein Mensch spielt.
+- In .tscn-Dateien muss `script = ...` VOR den @export-Eigenschaften stehen, sonst werden die Werte still verworfen.
+- Gegner lassen sich mit @export-Werten in einem Skript (ShadowEnemy) für mehrere Typen (Schleim/Wolf) wiederverwenden.
 
 ## Heute gefixt
 - player.gd Parse-Fehler: `_nearest_attackable()` ohne Rückgabetyp -> `-> Node2D` ergänzt, `best` typisiert.
 - test_game.gd Parse-Fehler: `get_tree()` gibt es in SceneTree-Skripten nicht -> `get_nodes_in_group()` direkt; alle `:=` mit Variant-Werten durch explizite Typen ersetzt.
+- Wolf hatte Schleim-Werte (HP 30 statt 55): `script = ...` in wolf.tscn vor die @export-Werte gezogen. Danach alle 26 Tests grün.
 
 ## Morgen / Nächster Schritt
-- Schritt 2: Kristall-Wald (Farmgebiet) + 2. Gegner-Typ + Drop-System (Items) + Inventar (einfach).
-- GitHub-Repo "shadow-reich-game" anlegen (Benny muss klicken, 3-Satz-Anleitung liegt bei).
-- Google-Drive-Backup des Projekts anlegen.
+- Schritt 3: Ideen-Formular (💬-Button: Titel, Beschreibung, Kategorie) + Shop-Test — dann Version 1.0.
+- GitHub-Repo "shadow-reich-game" anlegen (Benny muss den Namen eintippen + Create klicken, github.com/new offen).
+- Google-Drive-Backup des Projekts aktualisieren (Schritt 2).

@@ -1,0 +1,30 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/wolf.png" id="2"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_1"]
+radius = 24.0
+
+[node name="Wolf" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1")
+speed = 110.0
+aggro_range = 320.0
+attack_range = 50.0
+attack_cooldown = 0.8
+max_hp = 55
+damage = 10
+exp_reward = 22
+coins_min = 2
+coins_max = 5
+drop_shard_chance = 0.45
+drop_potion_chance = 0.25
+drop_ore_chance = 0.15
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_1")

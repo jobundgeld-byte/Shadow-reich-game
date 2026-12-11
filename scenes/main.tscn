@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/joystick.gd" id="2"]
@@ -49,6 +49,18 @@ corner_radius_top_left = 30
 corner_radius_top_right = 30
 corner_radius_bottom_right = 30
 corner_radius_bottom_left = 30
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inv_panel"]
+bg_color = Color(0.08, 0.06, 0.16, 0.95)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.6, 0.4, 0.95, 0.9)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -150,6 +162,74 @@ offset_right = -24.0
 offset_bottom = -196.0
 theme_override_font_sizes/font_size = 20
 text = "AUTO: AUS"
+
+[node name="BagButton" type="Button" parent="UI"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -184.0
+offset_top = -312.0
+offset_right = -24.0
+offset_bottom = -260.0
+theme_override_font_sizes/font_size = 20
+text = "TASCHE"
+
+[node name="PotionButton" type="Button" parent="UI"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -184.0
+offset_top = -376.0
+offset_right = -24.0
+offset_bottom = -324.0
+theme_override_font_sizes/font_size = 20
+text = "TRANK"
+
+[node name="InventoryPanel" type="Panel" parent="UI"]
+visible = false
+theme_override_styles/panel = SubResource("StyleBoxFlat_inv_panel")
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -170.0
+offset_top = -130.0
+offset_right = 170.0
+offset_bottom = 130.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/InventoryPanel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = -14.0
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="UI/InventoryPanel/VBox"]
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 24
+text = "Tasche"
+horizontal_alignment = 1
+
+[node name="ShardLabel" type="Label" parent="UI/InventoryPanel/VBox"]
+theme_override_font_sizes/font_size = 20
+text = "Schatten-Splitter: 0"
+
+[node name="PotionLabel" type="Label" parent="UI/InventoryPanel/VBox"]
+theme_override_font_sizes/font_size = 20
+text = "Heiltrank: 0"
+
+[node name="OreLabel" type="Label" parent="UI/InventoryPanel/VBox"]
+theme_override_font_sizes/font_size = 20
+text = "Schatten-Erz: 0"
+
+[node name="CloseButton" type="Button" parent="UI/InventoryPanel/VBox"]
+theme_override_font_sizes/font_size = 20
+text = "Schliessen"
 
 [node name="IdeasButton" type="Button" parent="UI"]
 anchor_left = 1.0

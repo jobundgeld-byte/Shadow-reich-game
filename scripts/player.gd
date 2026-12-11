@@ -8,6 +8,7 @@ signal hp_changed(current: int, maximum: int)
 signal exp_changed(current: int, needed: int)
 signal level_changed(new_level: int)
 signal coins_changed(amount: int)
+signal inventory_changed(inventory: Dictionary)
 signal died
 
 const SPEED := 220.0
@@ -22,6 +23,7 @@ var exp_needed := 100
 var coins := 0
 var attack_damage := 12
 var auto_attack := false
+var inventory := {}
 
 var _attack_timer := 0.0
 var _facing := Vector2.RIGHT
@@ -111,6 +113,24 @@ func gain_exp(amount: int) -> void:
 func add_coins(amount: int) -> void:
 	coins += amount
 	coins_changed.emit(coins)
+
+func add_item(item_id: String, amount: int) -> void:
+	inventory[item_id] = int(inventory.get(item_id, 0)) + amount
+	inventory_changed.emit(inventory)
+
+func item_count(item_id: String) -> int:
+	return int(inventory.get(item_id, 0))
+
+func use_potion() -> bool:
+	if item_count("potion") <= 0:
+		return false
+	if hp >= max_hp:
+		return false
+	inventory["potion"] = item_count("potion") - 1
+	hp = mini(max_hp, hp + 30)
+	hp_changed.emit(hp, max_hp)
+	inventory_changed.emit(inventory)
+	return true
 
 func _on_hit_flash_timeout() -> void:
 	sprite.modulate = Color.WHITE

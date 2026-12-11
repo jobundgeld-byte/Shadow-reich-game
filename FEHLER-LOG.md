@@ -12,3 +12,9 @@ Jeder Fehler + Warum + Wie gefixt + Was gelernt. Ein Fehler darf nur 1x passiere
 - **Warum:** Ein Skript, das `extends SceneTree` hat, IST der Tree — `get_tree()` existiert dort nicht. Und `player`/`slime` waren untypisiert (Variant), also waren auch ihre Felder Variant.
 - **Fix:** `get_nodes_in_group()` / `get_first_node_in_group()` direkt aufrufen (SceneTree-Methoden). `player: ShadowPlayer` und `slime: ShadowSlime` explizit typisieren, alle `:=` durch explizite Typen (`Vector2`, `float`, `int`) ersetzen.
 - **Gelernt:** In SceneTree-Testskripten direkt die Tree-Methoden nutzen. Variablen immer explizit typisieren, wenn der Wert aus einer Variant-Quelle kommt.
+
+## 2026-12-11 — Wolf hatte falsche Werte (max_hp 30 statt 55)
+- **Fehler:** Der Schatten-Wolf spawnte mit Schleim-Werten (HP 30, Schaden 6) statt Wolf-Werten (HP 55, Schaden 10). Test "Schatten-Wolf vorhanden" schlug fehl.
+- **Warum:** In wolf.tscn standen die @export-Werte (speed, max_hp, damage ...) VOR der Zeile `script = ExtResource("1")`. Godot wendet .tscn-Eigenschaften in Dateireihenfolge an — ohne Skript gab es die Eigenschaften noch nicht, also wurden sie verworfen und die Defaults (Schleim) blieben.
+- **Fix:** `script = ExtResource("1")` in wolf.tscn direkt nach der [node]-Zeile gesetzt, erst danach die @export-Werte. Danach: max_hp = 55, alle Tests grün.
+- **Gelernt:** In .tscn-Dateien IMMER zuerst `script = ...` setzen, dann erst die @export-Eigenschaften. Sonst werden sie still verworfen.
