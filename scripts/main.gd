@@ -76,6 +76,18 @@ var _boss: ShadowEnemy
 @onready var _klinge_button: Button = $UI/ClassPanel/VBox/KlingeButton
 @onready var _magier_button: Button = $UI/ClassPanel/VBox/MagierButton
 @onready var _heiler_button: Button = $UI/ClassPanel/VBox/HeilerButton
+# Ausrüstung & Boni
+@onready var _equip_button: Button = $UI/EquipButton
+@onready var _equip_panel: Panel = $UI/EquipPanel
+@onready var _equip_list: VBoxContainer = $UI/EquipPanel/VBox/EquipList
+@onready var _equip_close: Button = $UI/EquipPanel/VBox/CloseButton
+@onready var _buy_armor: Button = $UI/ShopPanel/VBox/ArmorRow/BuyArmorButton
+@onready var _buy_amulet: Button = $UI/ShopPanel/VBox/AmuletRow/BuyAmuletButton
+
+const PRICE_ARMOR := 100
+const PRICE_AMULET := 80
+const REROLL_COST := 50
+var _equip_rng := RandomNumberGenerator.new()
 
 var _achievements := Achievements.new()
 var _last_coins := 0
@@ -140,6 +152,83 @@ func _use_skill() -> void:
 		_show_toast("Skill: %s!" % def["skill_name"])
 	else:
 		_show_toast("Skill lädt noch... (%d s)" % int(ceil(player.skill_cooldown_left())))
+
+func show_crit(pos: Vector2) -> void:
+	_show_toast("Kritischer Treffer!")
+
+# ===== AUSRÜSTUNG & BONI (Metin2-Konzept, eigene Namen/Werte) =====
+func _toggle_equipment() -> void:
+	_equip_panel.visible = not _equip_panel.visible
+	_ideas_panel.visible = false
+	_shop_panel.visible = false
+	_inventory_panel.visible = false
+	_chat_panel.visible = false
+	_ach_panel.visible = false
+	if _equip_panel.visible:
+		_refresh_equipment()
+
+func _refresh_equipment() -> void:
+	for child in _equip_list.get_children():
+		child.queue_free()
+	var slot_names := {"weapon": "Waffe", "armor": "Rüstung", "amulet": "Amulett"}
+	for slot in ["weapon", "armor", "amulet"]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var label := Label.new()
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_font_size_override("font_size", 17)
+		if player.equipment.has(slot):
+			var item: Dictionary = player.equipment[slot]
+			var bonus_texts: Array[String] = []
+			for b in item.get("bonuses", []):
+				bonus_texts.append(Bonuses.text(b))
+			label.text = "%s: %s\n%s" % [slot_names[slot], item.get("name", slot), ", ".join(bonus_texts)]
+		else:
+			label.text = "%s: (leer — im Shop kaufen)" % slot_names[slot]
+			label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
+		row.add_child(label)
+		# Bonus ändern (neu würfeln, 50 Münzen)
+		if player.equipment.has(slot):
+			var btn := Button.new()
+			btn.text = "Bonus ändern (50)"
+			btn.custom_minimum_size = Vector2(150, 40)
+			var s: String = slot
+			btn.pressed.connect(func() -> void: _reroll_bonus(s))
+			row.add_child(btn)
+		_equip_list.add_child(row)
+
+func _buy_equipment(slot: String, item_name: String, price: int, pvp: bool) -> void:
+	if player.coins < price:
+		_show_toast("Nicht genug Schatten-Münzen! (%d nötig)" % price)
+		return
+	player.coins -= price
+	player.coins_changed.emit(player.coins)
+	# 2 zufällige Boni (PvM für Waffe/Rüstung, PvP für Amulett)
+	var bonuses: Array = [Bonuses.random_bonus(_equip_rng, pvp), Bonuses.random_bonus(_equip_rng, pvp)]
+	player.equip(slot, {"name": item_name, "bonuses": bonuses})
+	var bonus_texts: Array[String] = []
+	for b in bonuses:
+		bonus_texts.append(Bonuses.text(b))
+	var bonus_str: String = ", ".join(bonus_texts)
+	_show_toast("%s gekauft! Boni: %s" % [item_name, bonus_str])
+	_chat_panel.add_system("Neue Ausrüstung: %s (%s)" % [item_name, bonus_str])
+
+func _reroll_bonus(slot: String) -> void:
+	if player.coins < REROLL_COST:
+		_show_toast("Nicht genug Schatten-Münzen! (%d nötig)" % REROLL_COST)
+		return
+	var item: Dictionary = player.equipment.get(slot, {})
+	var bonuses: Array = item.get("bonuses", [])
+	if bonuses.is_empty():
+		return
+	player.coins -= REROLL_COST
+	player.coins_changed.emit(player.coins)
+	# Einen zufälligen Bonus des Items neu würfeln
+	var idx: int = _equip_rng.randi_range(0, bonuses.size() - 1)
+	if player.reroll_bonus(slot, idx):
+		_show_toast("Bonus neu gewürfelt: %s" % Bonuses.text(player.equipment[slot]["bonuses"][idx]))
+		_refresh_equipment()
 
 func _build_ground() -> void:
 	var ground := Sprite2D.new()
@@ -486,6 +575,11 @@ func _connect_ui() -> void:
 	_klinge_button.pressed.connect(func() -> void: _apply_class("klinge"))
 	_magier_button.pressed.connect(func() -> void: _apply_class("magier"))
 	_heiler_button.pressed.connect(func() -> void: _apply_class("heiler"))
+	_equip_button.pressed.connect(_toggle_equipment)
+	_equip_close.pressed.connect(_toggle_equipment)
+	_buy_armor.pressed.connect(func() -> void: _buy_equipment("armor", "Schatten-Rüstung", PRICE_ARMOR, false))
+	_buy_amulet.pressed.connect(func() -> void: _buy_equipment("amulet", "Schatten-Amulett", PRICE_AMULET, true))
+	_equip_rng.randomize()
 	# Erfolge: Münzen-Verdienst + Level verfolgen
 	_last_coins = player.coins
 	player.coins_changed.connect(func(c: int) -> void:
@@ -506,6 +600,7 @@ func _toggle_chat() -> void:
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
 	_ach_panel.visible = false
+	_equip_panel.visible = false
 
 func _unlock_check(newly: Array) -> void:
 	for def in newly:
@@ -519,6 +614,7 @@ func _toggle_achievements() -> void:
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
 	_chat_panel.visible = false
+	_equip_panel.visible = false
 	if _ach_panel.visible:
 		_refresh_achievements()
 
@@ -563,6 +659,7 @@ func _toggle_ideas() -> void:
 	_inventory_panel.visible = false
 	_chat_panel.visible = false
 	_ach_panel.visible = false
+	_equip_panel.visible = false
 
 func _toggle_shop() -> void:
 	_shop_panel.visible = not _shop_panel.visible
@@ -570,6 +667,7 @@ func _toggle_shop() -> void:
 	_inventory_panel.visible = false
 	_chat_panel.visible = false
 	_ach_panel.visible = false
+	_equip_panel.visible = false
 
 func _submit_idea() -> void:
 	var title := _idea_title.text.strip_edges()

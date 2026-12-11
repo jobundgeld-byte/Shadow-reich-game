@@ -49,11 +49,78 @@ var _joystick_dir := Vector2.ZERO
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var hit_flash: Timer = $HitFlash
 
+# Ausrüstung + Boni (Metin2-Konzept, eigene Namen/Werte).
+# Slots: weapon (Waffe), armor (Rüstung), amulet (Amulett).
+# Jedes Item: {name, bonuses: [{id, value}, ...]}. Boni: Monster/Duell/Boss/Krit/Tempo/Leben/EXP/Münzen.
+var equipment := {}
+var _rng := RandomNumberGenerator.new()
+
 func _ready() -> void:
 	add_to_group("player")
+	_rng.randomize()
+	_load_equipment()
+	_apply_equipment_stats()
 	hp_changed.emit(hp, max_hp)
 	exp_changed.emit(exp, exp_needed)
 	coins_changed.emit(coins)
+
+## Alle Boni aller ausgerüsteten Items (flache Liste für Bonuses.total/calc_damage)
+func get_all_bonuses() -> Array:
+	var all: Array = []
+	for slot in equipment.keys():
+		var item: Dictionary = equipment[slot]
+		for b in item.get("bonuses", []):
+			all.append(b)
+	return all
+
+func equip(slot: String, item: Dictionary) -> void:
+	equipment[slot] = item
+	_apply_equipment_stats()
+	_save_equipment()
+
+## Leben-Bonus (max_hp) aus der Ausrüstung anwenden (ohne HP zu überfüllen)
+func _apply_equipment_stats() -> void:
+	var bonus_hp: int = Bonuses.total(get_all_bonuses(), "max_hp")
+	var base_max: int = int(GameClasses.get_def(class_id)["max_hp"]) + (level - 1) * 15
+	max_hp = base_max + bonus_hp
+	hp = mini(hp, max_hp)
+	hp_changed.emit(hp, max_hp)
+
+func _save_equipment() -> void:
+	var file := FileAccess.open("user://equipment.json", FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(equipment))
+		file.close()
+
+func _load_equipment() -> void:
+	if not FileAccess.file_exists("user://equipment.json"):
+		# Start-Ausrüstung: Schatten-Schwert mit 1 zufälligem PvM-Bonus
+		equipment = {"weapon": {"name": "Schatten-Schwert", "bonuses": [Bonuses.random_bonus(_rng, false)]}}
+		_save_equipment()
+		return
+	var file := FileAccess.open("user://equipment.json", FileAccess.READ)
+	if file == null:
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if parsed is Dictionary:
+		equipment = parsed
+
+## Bonus neu würfeln (Metin2 "Bonus ändern", eigene Umsetzung). Kostet Münzen (prüft main.gd).
+func reroll_bonus(slot: String, index: int) -> bool:
+	if not equipment.has(slot):
+		return false
+	var item: Dictionary = equipment[slot]
+	var bonuses: Array = item.get("bonuses", [])
+	if index < 0 or index >= bonuses.size():
+		return false
+	var is_pvp: bool = slot == "amulet"
+	bonuses[index] = Bonuses.random_bonus(_rng, is_pvp)
+	item["bonuses"] = bonuses
+	equipment[slot] = item
+	_apply_equipment_stats()
+	_save_equipment()
+	return true
 
 func set_joystick_dir(dir: Vector2) -> void:
 	_joystick_dir = dir
@@ -88,15 +155,18 @@ func use_skill() -> bool:
 			# Blitz-Angriff: 4 s lang +60% Angriffstempo
 			_haste_timer = 4.0
 		"magier":
-			# Schatten-Blitz: Schaden skaliert mit Level + Angriff
-			# PvM: 20 + Level*3 + Angriff. PvP (gegen Spieler): 50% davon.
-			var dmg: int = 20 + level * 3 + attack_damage
+			# Schatten-Blitz: Schaden skaliert mit Level + Angriff, Boni (Duell/Monster) wirken
+			# PvM: 20 + Level*3 + Angriff. PvP (gegen Spieler): 50% davon + Duell-Bonus.
+			var base_dmg: int = 20 + level * 3 + attack_damage
 			for node in get_tree().get_nodes_in_group("attackable"):
 				if is_instance_valid(node) and global_position.distance_to(node.global_position) <= 220.0:
-					node.take_damage(dmg, self)
+					var is_boss: bool = node is ShadowEnemy and node.scale.x > 2.0
+					var res: Array = Bonuses.calc_damage(base_dmg, get_all_bonuses(), false, is_boss, _rng)
+					node.take_damage(int(res[0]), self)
 			for other in get_tree().get_nodes_in_group("player"):
 				if other != self and is_instance_valid(other) and global_position.distance_to(other.global_position) <= 220.0:
-					other.take_damage(int(round(float(dmg) * PVP_DAMAGE_MULT)), self)
+					var res2: Array = Bonuses.calc_damage(base_dmg, get_all_bonuses(), true, false, _rng)
+					other.take_damage(int(round(float(res2[0]) * PVP_DAMAGE_MULT)), self)
 		"heiler":
 			# Geist-Heilung: skaliert mit Level + Max-HP
 			# Level 1 (100 Max-HP): 30+5+25 = 60. Level 10 (145 Max-HP): 30+50+36 = 116.
@@ -146,7 +216,18 @@ func try_attack() -> void:
 	_attack_timer = attack_cooldown * (1.0 / HASTE_SPEED_MULT if _haste_timer > 0.0 else 1.0)
 	var target := _nearest_attackable()
 	if target:
-		target.take_damage(attack_damage, self)
+		# Boni (Monster/Duell/Boss/Krit) auf den Schaden anwenden
+		var is_pvp: bool = target.is_in_group("player")
+		var is_boss: bool = target is ShadowEnemy and target.scale.x > 2.0
+		var result: Array = Bonuses.calc_damage(attack_damage, get_all_bonuses(), is_pvp, is_boss, _rng)
+		var dmg: int = result[0]
+		var is_crit: bool = result[1]
+		target.take_damage(dmg, self)
+		if is_crit:
+			# Krit-Treffer: goldene Schadenszahl (über Main, falls vorhanden)
+			var main = get_tree().current_scene
+			if main and main.has_method("show_crit"):
+				main.show_crit(target.global_position)
 		# kleiner Rückstoß-Feedback: Sprite kurz blitzen lassen
 		sprite.modulate = Color(1.6, 1.6, 1.6)
 		hit_flash.start()
@@ -164,6 +245,10 @@ func _nearest_attackable() -> Node2D:
 	return best
 
 func take_damage(amount: int, _from) -> void:
+	# PvP-Abwehr: Schaden von Spielern wird durch Duell-Abwehr reduziert
+	if _from and _from is ShadowPlayer:
+		var def: int = Bonuses.total(get_all_bonuses(), "duel_def")
+		amount = int(round(float(amount) * (1.0 - float(def) / 100.0)))
 	# Krieger-Skill (Schatten-Schild): 60% weniger Schaden (nicht unverwundbar)
 	if _shield_timer > 0.0:
 		amount = int(round(float(amount) * (1.0 - SHIELD_REDUCTION)))
@@ -179,6 +264,9 @@ func take_damage(amount: int, _from) -> void:
 		hp_changed.emit(hp, max_hp)
 
 func gain_exp(amount: int) -> void:
+	# EXP-Bonus aus der Ausrüstung
+	var exp_bonus: int = Bonuses.total(get_all_bonuses(), "exp")
+	amount = int(round(float(amount) * (1.0 + float(exp_bonus) / 100.0)))
 	exp += amount
 	while exp >= exp_needed:
 		exp -= exp_needed
@@ -192,6 +280,10 @@ func gain_exp(amount: int) -> void:
 	exp_changed.emit(exp, exp_needed)
 
 func add_coins(amount: int) -> void:
+	# Münz-Bonus aus der Ausrüstung (nur bei Gewinnen, nicht beim Ausgeben)
+	if amount > 0:
+		var coin_bonus: int = Bonuses.total(get_all_bonuses(), "coins")
+		amount = int(round(float(amount) * (1.0 + float(coin_bonus) / 100.0)))
 	coins += amount
 	coins_changed.emit(coins)
 

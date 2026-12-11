@@ -65,6 +65,14 @@ Rechtshinweis im Spiel + Store: "Eigenständiges Spiel. Nicht verbunden mit, nic
 - 4 Klassen wählbar am Start (Auswahl-Panel, gespeichert in user://player_class.json): Schatten-Krieger (Schwert, 120 HP, 14 DMG, Skill Schatten-Schild = 5 s unverwundbar), Schatten-Klinge (Dolche, 90 HP, 18 DMG, Speed 260, Skill Blitz-Angriff = 5 s doppeltes Tempo), Blut-Magier (Zauberstab, 80 HP, 22 DMG, Range 200, Skill Schatten-Blitz = AoE 30 Schaden in 220 px), Geist-Heiler (Stab, 100 HP, 10 DMG, Skill Geist-Heilung = +50 HP). Neue Datei: scripts/classes.gd. SKILL-Button über dem ANGRIFF-Button zeigt den Skill-Namen. player.gd: SPEED/ATTACK_RANGE/ATTACK_COOLDOWN sind jetzt Variablen (Klassen setzen sie), Skill-Timer + Schild/Tempo-Effekte.
 - Boss-Drop: Schatten-Herz (neues Item, violettes Herz-Sprite) — Boss droppt es garantiert (drop_heart_chance 1.0), normale Gegner 0%. Im Inventar als "Schatten-Herz: X (Quest-Item)". Quest-Item für die Questreihe (kommt als Nächstes).
 - Selbst-Check: 117/117 Tests bestanden (98 aus v1.1 + 19 Klassen/Herz). Main-Szene lief 600 Frames ohne Fehler. Zwei Fehler gefunden + gefixt (1. set_joystick_dir wurde beim Klassen-Umbau aus player.gd gelöscht — wieder hinzugefügt. 2. Magier-Skill traf nichts, weil kein Gegner in 220 px war — Test stellt den Spieler erst neben den Gegner. 3. Gespeicherte Klasse vom Vortest ließ den HP-Test fehlschlagen — Test löscht jetzt Klasse/Erfolge/Ideen vor dem Start). Commit fd680c7, auf GitHub gepusht, Drive-Backup "shadow-reich-game-v1.2-klassen.zip".
+### Skills ausbalanciert PvM + PvP (Benny, 2026-12-11) — FERTIG + GETESTET
+- Benny: Die Skills waren schlecht/unfair. Neu balanciert für PvM UND PvP:
+  - Krieger-Schild: war 5 s UNVERWUNDBAR (im PvP broken) -> jetzt 5 s lang 60% weniger Schaden. Cooldown 18 s.
+  - Klinge-Blitz: war 5 s doppeltes Tempo (zu viel Burst) -> jetzt 4 s lang +60% Angriffstempo. Cooldown 16 s.
+  - Magier-Blitz: war feste 30 Schaden (später nutzlos) -> jetzt skaliert: 20 + Level*3 + Angriff. Level 1 = 45, Level 10 = ~99. PvP: 50% Schaden gegen Spieler (PVP_DAMAGE_MULT 0.5). Cooldown 14 s.
+  - Heiler-Heilung: war feste +50 HP (später nutzlos) -> jetzt skaliert: 30 + Level*5 + Max-HP/4. Level 1 = 60, Level 10 = ~116. Cooldown 18 s.
+  - Balance-Regeln in classes.gd dokumentiert: alles skaliert, kein hartes Unverwundbar, PvP = 50%, alle Skills etwa gleich stark.
+- Selbst-Check: 119/119 Tests bestanden (117 aus v1.2 + 2 neue Balance-Checks, u.a. Schild reduziert 50 -> 20 Schaden, Magier macht genau 45 Schaden auf Level 1). Main-Szene lief 600 Frames ohne Fehler. Commit 181fe34, auf GitHub gepusht, Drive-Backup "shadow-reich-game-v1.2-balance.zip".
 - Nächster Schritt (v1.1/v1.2 Rest): Quests (erste Questreihe mit Schatten-Herz + Tagesquests) + Kristall-Wald als eigene Map.
 
 ### Erfolge + Titel (Benny: Ja, 2026-12-11) — FERTIG + GETESTET

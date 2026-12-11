@@ -332,6 +332,57 @@ offset_bottom = 244.0
 theme_override_font_sizes/font_size = 20
 text = "ERFOLGE"
 
+[node name="EquipButton" type="Button" parent="UI"]
+offset_left = 16.0
+offset_top = 252.0
+offset_right = 176.0
+offset_bottom = 300.0
+theme_override_font_sizes/font_size = 20
+text = "AUSRÜSTUNG"
+
+[node name="EquipPanel" type="Panel" parent="UI"]
+visible = false
+theme_override_styles/panel = SubResource("StyleBoxFlat_inv_panel")
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -200.0
+offset_right = 240.0
+offset_bottom = 200.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/EquipPanel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = -14.0
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="UI/EquipPanel/VBox"]
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 24
+text = "Ausrüstung & Boni"
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="UI/EquipPanel/VBox"]
+theme_override_font_sizes/font_size = 16
+text = "PvM = gegen Monster, PvP = gegen Spieler. Bonus ändern kostet 50 Münzen."
+autowrap_mode = 2
+
+[node name="EquipList" type="VBoxContainer" parent="UI/EquipPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="CloseButton" type="Button" parent="UI/EquipPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
+theme_override_font_sizes/font_size = 18
+text = "Schliessen"
+
 [node name="DepthLabel" type="Label" parent="UI"]
 visible = false
 anchor_left = 0.5
@@ -608,6 +659,34 @@ theme_override_font_sizes/font_size = 18
 text = "Schutz-Stein - 25 Münzen"
 
 [node name="BuyStoneButton" type="Button" parent="UI/ShopPanel/VBox/StoneRow"]
+custom_minimum_size = Vector2(90, 40)
+theme_override_font_sizes/font_size = 18
+text = "Kaufen"
+
+[node name="ArmorRow" type="HBoxContainer" parent="UI/ShopPanel/VBox"]
+theme_override_constants/separation = 8
+
+[node name="ArmorLabel" type="Label" parent="UI/ShopPanel/VBox/ArmorRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Schatten-Rüstung - 100 Münzen"
+
+[node name="BuyArmorButton" type="Button" parent="UI/ShopPanel/VBox/ArmorRow"]
+custom_minimum_size = Vector2(90, 40)
+theme_override_font_sizes/font_size = 18
+text = "Kaufen"
+
+[node name="AmuletRow" type="HBoxContainer" parent="UI/ShopPanel/VBox"]
+theme_override_constants/separation = 8
+
+[node name="AmuletLabel" type="Label" parent="UI/ShopPanel/VBox/AmuletRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Schatten-Amulett - 80 Münzen"
+
+[node name="BuyAmuletButton" type="Button" parent="UI/ShopPanel/VBox/AmuletRow"]
 custom_minimum_size = Vector2(90, 40)
 theme_override_font_sizes/font_size = 18
 text = "Kaufen"

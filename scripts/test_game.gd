@@ -405,6 +405,58 @@ func _run() -> void:
 	# Skill-Button zeigt Skill-Namen
 	_check(main_node._skill_button.text == "Schatten-Blitz", "Klassen: Skill-Button zeigt Skill-Namen")
 
+	# ===== BONUS-SYSTEM PvM/PvP (Metin2-Konzept, eigene Namen) =====
+	# Bonus-Definitionen vorhanden
+	_check(Bonuses.DEFS.has("monster_dmg"), "Boni: Monster-Bonus definiert (PvM)")
+	_check(Bonuses.DEFS.has("duel_dmg"), "Boni: Duell-Bonus definiert (PvP)")
+	_check(Bonuses.DEFS.has("duel_def"), "Boni: Duell-Abwehr definiert (PvP)")
+	_check(Bonuses.DEFS["monster_dmg"]["kind"] == "pvm", "Boni: Monster-Bonus ist PvM")
+	_check(Bonuses.DEFS["duel_dmg"]["kind"] == "pvp", "Boni: Duell-Bonus ist PvP")
+	# Start-Ausrüstung: Schatten-Schwert mit 1 Bonus
+	_check(player.equipment.has("weapon"), "Boni: Start-Waffe (Schatten-Schwert) vorhanden")
+	_check(player.equipment["weapon"].get("bonuses", []).size() >= 1, "Boni: Waffe hat mindestens 1 Bonus")
+	# Bonus-Berechnung PvM: 20% Monster-Bonus auf 100 Schaden = 120
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12345
+	var test_boni: Array = [{"id": "monster_dmg", "value": 20}]
+	var res: Array = Bonuses.calc_damage(100, test_boni, false, false, rng)
+	_check(int(res[0]) == 120, "Boni: Monster-Bonus +20%% auf 100 = %d (erwartet 120)" % int(res[0]))
+	# PvP: 20% Duell-Bonus auf 100 = 120 (vor PvP-Multiplikator)
+	res = Bonuses.calc_damage(100, [{"id": "duel_dmg", "value": 20}], true, false, rng)
+	_check(int(res[0]) == 120, "Boni: Duell-Bonus +20%% auf 100 = %d (erwartet 120)" % int(res[0]))
+	# Boss-Bonus: Monster 20% + Boss 25% auf 100 = 100*1.2*1.25 = 150
+	res = Bonuses.calc_damage(100, [{"id": "monster_dmg", "value": 20}, {"id": "boss_dmg", "value": 25}], false, true, rng)
+	_check(int(res[0]) == 150, "Boni: Monster+Boss auf 100 = %d (erwartet 150)" % int(res[0]))
+	# Krit: 100% Krit-Chance = immer 2x Schaden
+	res = Bonuses.calc_damage(100, [{"id": "crit", "value": 100}], false, false, rng)
+	_check(int(res[0]) == 200 and bool(res[1]), "Boni: Krit 100%% = 200 Schaden + Krit-Flag")
+	# Ausrüstung kaufen (Rüstung) + Bonus ändern
+	player.coins = 500
+	main_node._buy_equipment("armor", "Schatten-Rüstung", 100, false)
+	_check(player.equipment.has("armor"), "Boni: Rüstung gekauft")
+	_check(player.equipment["armor"]["bonuses"].size() == 2, "Boni: Rüstung hat 2 Boni")
+	_check(player.coins == 400, "Boni: Rüstung kostet 100 Münzen (%d übrig)" % player.coins)
+	# Bonus ändern (50 Münzen)
+	var old_bonus: Dictionary = player.equipment["armor"]["bonuses"][0]
+	main_node._reroll_bonus("armor")
+	_check(player.coins == 350, "Boni: Bonus ändern kostet 50 Münzen (%d übrig)" % player.coins)
+	_check(player.equipment["armor"]["bonuses"].size() == 2, "Boni: Nach Neu-Würfeln immer noch 2 Boni")
+	# Duell-Abwehr: Schaden von Spielern wird reduziert
+	# (Schild-Timer zurücksetzen, sonst verfälscht der Krieger-Schild den Test)
+	player._shield_timer = 0.0
+	player._skill_timer = 0.0
+	player.equipment["armor"]["bonuses"] = [{"id": "duel_def", "value": 15}]
+	player.hp = 100
+	var other := ShadowPlayer.new()
+	other.class_id = "krieger"
+	player.take_damage(100, other)
+	_check(player.hp == 15, "Boni: Duell-Abwehr -15%% auf 100 Schaden (HP 100 -> %d, erwartet 15)" % player.hp)
+	other.queue_free()
+	# Ausrüstungs-Panel lässt sich öffnen
+	_check(main_node._equip_panel != null, "Boni: Ausrüstungs-Panel vorhanden")
+	main_node._toggle_equipment()
+	_check(main_node._equip_panel.visible, "Boni: Ausrüstungs-Panel öffnet sich")
+
 	# --- Ergebnis ---
 	if _failures.is_empty():
 		print("=== ALLE TESTS BESTANDEN ===")
