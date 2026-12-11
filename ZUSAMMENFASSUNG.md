@@ -1,6 +1,6 @@
 # Shadow-Reich: Brudis Welt — Zusammenfassung (Stand: 11.12.2026)
 
-**Version:** 1.5 (Groß wie Metin2 + Kristall-Wald) — **302 von 302 Tests bestanden**
+**Version:** 1.5 (Groß wie Metin2 + Kristall-Wald + Upgrade +1 bis +9) — **316 von 316 Tests bestanden**
 **Engine:** Godot 4.3 (kostenlos) — **GitHub:** https://github.com/jobundgeld-byte/Shadow-reich-game
 **Rechtssicher:** Alles eigene Namen/Designs, kein Metin2-Copy. Hinweis im Spiel: „Eigenständiges Spiel. Nicht verbunden mit, nicht gesponsert von, nicht genehmigt von WEBZEN oder Gameforge."
 
@@ -114,6 +114,7 @@ Kristall-Zerstörer (10 Kristalle), Wolf-Jäger (50 Wölfe), Schleim-Jäger (25 
 - **Mount:** Schatten-Wolf ab Level 20 (Reiter-Quest) — +30% Tempo, Wolf läuft hinter dir her.
 - **Gilden-System (GILDE-Button):** Gilde gründen (100 Münzen, eigener Name), Gilden-Level 1–10 (Kill +1, Quest +10, Boss +50 EXP), 3 NPC-Mitglieder (Schatten-Lena, Blitz-Max, Mond-Kai) + Gilden-Chat, Gilden-Turnier jeden Sonntag (10 Rivalen besiegen = Turnier-Sieg + 200 Münzen).
 - **Administrator (ADMIN-Button, nur Benny):** Login mit Name „Benny" + Code „BRUDI". Admin-Chat mit Brudi (Bug/Idee reinschreiben, Brudi liest es und fixt/baut es). Admin-Inventar: alle 15 Items gelistet (Splitter, Tränke, Erz, Herz, Schutz-Stein, Schlüssel, Waffen/Rüstung/Amulette, 1000 Münzen, Mount, Level +5) — „Geben"-Button, direkt benutzen.
+- **Upgrade +1 bis +9 (AUSRÜSTUNG-Panel):** Waffe +2 Schaden pro Stufe, Rüstung +5 HP pro Stufe, max +9. Kosten 50×(Stufe+1) Münzen. Erfolgschance 100% (+0→+1) bis 40% (+8→+9). Fehlschlag: unter +5 keine Strafe, ab +5 eine Stufe runter. „Mit Stein"-Button verbraucht 1 Schutz-Stein und schützt vor Abstieg.
 - **Item-Shop (Echtgeld, ITEM-SHOP-Button):** 12 Items — Starter-Paket 0,99 € (500 Münzen), 1000 Münzen 1,99 €, 3000 Münzen 4,99 €, 10000 Münzen 9,99 €, Schutz-Stein 2,99 €, 5x Schutz-Stein 9,99 €, Mini-Shadow Pet 4,99 €, EXP-Ring 4,99 €, Diebes-Handschuh 2,99 €, Brudi-Pass 4,99 €/Monat, Schatten-König-Pass 9,99 €/Monat, Brudi-Rüstung (Skin) 9,99 €. Mit dem Schlüssel aus dem Hauptstory-Finale wählst du 1 Item gratis.
 - **Inventar (TASCHE):** Splitter, Trank (+30 HP), Starker Trank (+60 HP), Erz, Herz, Schutz-Stein, Schlüssel. TRANK-Button heilt (starken zuerst).
 - **Welt-Chat (CHAT-Button):** Log, Eingabe, Senden, /hilfe, System-Nachrichten (Willkommen, Level-Up, Kristall, Quest fertig). Titel vor dem Namen.
@@ -134,4 +135,4 @@ Kristall-Zerstörer (10 Kristalle), Wolf-Jäger (50 Wölfe), Schleim-Jäger (25 
 
 ---
 
-**Gesamt:** 302/302 Tests bestanden. Alle Features getestet, auf GitHub + Google Drive gesichert.
+**Gesamt:** 316/316 Tests bestanden. Alle Features getestet, auf GitHub + Google Drive gesichert.
