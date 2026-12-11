@@ -30,3 +30,9 @@ Jeder Fehler + Warum + Wie gefixt + Was gelernt. Ein Fehler darf nur 1x passiere
 - **Warum:** Die globalen Klassen (class_name) werden in `.godot/global_script_class_cache.cfg` registriert. Ohne den .godot-Ordner kennt Godot die Typen nicht mehr.
 - **Fix:** `./tools/godot --headless --path . --import` neu laufen lassen — der .godot-Ordner + Klassen-Cache werden neu erzeugt. Danach alle 72 Tests grün.
 - **Gelernt:** .godot-Ordner NIEMALS löschen, ohne danach sofort --import laufen zu lassen. Vor einem Commit: erst importieren, dann testen, dann committen. (Der .godot-Ordner ist in .gitignore, er gehört nicht ins Repo — aber lokal muss er da sein.)
+
+## 2026-12-11 — GDScript `:=` kann Typ von Variant-Vergleich nicht ableiten
+- **Fehler:** Parse-Fehler in main.gd: "Cannot infer the type of 'is_wolf' variable because the value doesn't have a set type." Das Skript lud gar nicht, der Test hing (Prozess musste gekillt werden).
+- **Warum:** `var is_wolf := enemy.max_hp > 40` — `enemy` kommt aus `scene.instantiate()` (Typ Node), also ist `enemy.max_hp` ein Variant. Ein Vergleich von Variant gibt Variant zurück, `:=` kann daraus kein bool ableiten.
+- **Fix:** Explizit typisieren: `var is_wolf: bool = int(enemy.max_hp) > 40`. Danach alle 87 Tests grün.
+- **Gelernt:** Bei Werten aus untypisierten Nodes (instantiate(), get_node()) IMMER explizit typisieren (`var x: bool = ...`), nie `:=` bei Variant-Vergleichen. Und: Ein Parse-Fehler lässt den Headless-Test hängen — Prozess killen, Fehler fixen, neu importieren.

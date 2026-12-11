@@ -21,6 +21,10 @@ const CAVE_ENTRANCE_TEX := preload("res://assets/sprites/cave_entrance.png")
 const STAIRS_TEX := preload("res://assets/sprites/stairs.png")
 const CAVE_ENTRANCE_POS := Vector2(1520, 1000)
 const MAX_CAVE_DEPTH := 100
+# Schatten-Boss alle 30 Minuten im Dorf
+const BOSS_INTERVAL := 1800.0
+const BOSS_WARN_BEFORE := 300.0
+const BOSS_SPAWN_POS := Vector2(800, 400)
 
 var player: ShadowPlayer
 var _toast_timer := 0.0
@@ -34,6 +38,10 @@ var _cave_depth := 0
 var _cave_enemies: Array = []
 var _stairs_sprite: Sprite2D
 var _stairs_pos := Vector2.ZERO
+# Schatten-Boss alle 30 Minuten
+var _boss_timer := 0.0
+var _boss_warned := false
+var _boss: ShadowEnemy
 
 @onready var _ui: CanvasLayer = $UI
 @onready var _hp_bar: ProgressBar = $UI/TopLeft/HPBar
@@ -58,6 +66,9 @@ var _stairs_pos := Vector2.ZERO
 @onready var _depth_label: Label = $UI/DepthLabel
 @onready var _enter_cave_button: Button = $UI/EnterCaveButton
 @onready var _leave_cave_button: Button = $UI/LeaveCaveButton
+# Schatten-Boss
+@onready var _boss_bar: ProgressBar = $UI/BossBar
+@onready var _boss_label: Label = $UI/BossBar/BossLabel
 
 var _achievements := Achievements.new()
 var _last_coins := 0
@@ -365,6 +376,44 @@ func _descend() -> void:
 	_show_toast("Tiefe %d — es wird dunkler..." % _cave_depth)
 	_spawn_cave_floor(_cave_depth)
 
+# ===== SCHATTEN-BOSS alle 30 Minuten =====
+func _spawn_boss() -> void:
+	if _boss and is_instance_valid(_boss):
+		return
+	_boss_timer = 0.0
+	_boss_warned = false
+	var boss = WOLF_SCENE.instantiate()
+	boss.position = BOSS_SPAWN_POS
+	# Boss skaliert mit dem Spieler-Level (bleibt immer eine Herausforderung)
+	var lvl: int = player.level
+	boss.max_hp = 300 + lvl * 50
+	boss.hp = boss.max_hp
+	boss.damage = 15 + lvl * 2
+	boss.exp_reward = 100 + lvl * 20
+	boss.coins_min = 40 + lvl * 5
+	boss.coins_max = 60 + lvl * 5
+	boss.drop_shard_chance = 1.0
+	boss.drop_potion_chance = 1.0
+	boss.drop_ore_chance = 0.5
+	boss.scale = Vector2.ONE * 2.5
+	boss.speed = 90.0
+	add_child(boss)
+	_boss = boss
+	_boss_bar.visible = true
+	_boss_bar.max_value = boss.max_hp
+	_boss_bar.value = boss.hp
+	_boss_label.text = "Schatten-Riese  %d / %d" % [boss.hp, boss.max_hp]
+	_show_toast("Schatten-Riese erscheint im Dorf!")
+	_chat_panel.add_system("Der Schatten-Riese ist da! Besiegt ihn für viel Loot!")
+	boss.died.connect(func() -> void:
+		_boss = null
+		_boss_timer = 0.0
+		_boss_warned = false
+		_boss_bar.visible = false
+		_show_toast("Schatten-Riese besiegt! Nächster Boss in 30 Minuten.")
+		_chat_panel.add_system("Schatten-Riese besiegt! Nächster Boss in 30 Minuten.")
+	)
+
 func spawn_damage_number(amount: int, pos: Vector2) -> void:
 	var dmg := DamageNumber.new()
 	add_child(dmg)
@@ -569,3 +618,17 @@ func _process(delta: float) -> void:
 	if _cave_mode and _stairs_sprite and player:
 		if player.global_position.distance_to(_stairs_pos) < 70.0:
 			_descend()
+	# Schatten-Boss alle 30 Minuten (nur im Dorf, nicht in der Höhle)
+	if not _cave_mode:
+		if _boss and is_instance_valid(_boss):
+			_boss_bar.max_value = _boss.max_hp
+			_boss_bar.value = _boss.hp
+			_boss_label.text = "Schatten-Riese  %d / %d" % [_boss.hp, _boss.max_hp]
+		else:
+			_boss_timer += delta
+			if not _boss_warned and _boss_timer >= BOSS_INTERVAL - BOSS_WARN_BEFORE:
+				_boss_warned = true
+				_chat_panel.add_system("Schatten-Boss erscheint in 5 Minuten! Macht euch bereit!")
+				_show_toast("Schatten-Boss erscheint in 5 Minuten!")
+			if _boss_timer >= BOSS_INTERVAL:
+				_spawn_boss()

@@ -309,6 +309,29 @@ func _run() -> void:
 	_check(not main_node._depth_label.visible, "Höhle: Tiefen-Label versteckt")
 	_check(main_node._cave_enemies.is_empty(), "Höhle: Keine Höhlen-Gegner mehr")
 
+	# ===== SCHATTEN-BOSS alle 30 Minuten (Benny: Ja) =====
+	_check(main_node._boss == null, "Boss: Am Anfang kein Boss")
+	_check(not main_node._boss_bar.visible, "Boss: Boss-Balken am Anfang versteckt")
+	# Boss direkt spawnen (Test wartet keine 30 Min)
+	main_node._spawn_boss()
+	_check(main_node._boss != null, "Boss: Schatten-Riese gespawnt")
+	_check(main_node._boss.max_hp >= 300, "Boss: Viel HP (%d)" % main_node._boss.max_hp)
+	_check(main_node._boss.exp_reward >= 100, "Boss: Viel EXP (%d)" % main_node._boss.exp_reward)
+	_check(main_node._boss_bar.visible, "Boss: Boss-Balken sichtbar")
+	_check(main_node._boss_bar.max_value == main_node._boss.max_hp, "Boss: Balken-Max = Boss-HP")
+	# Boss schaden -> Balken aktualisiert sich (über _process)
+	main_node._boss.take_damage(50, player)
+	await process_frame
+	await process_frame
+	_check(main_node._boss_bar.value == main_node._boss.hp, "Boss: Balken zeigt aktuelle HP (%d)" % main_node._boss.hp)
+	# Boss besiegen -> Timer zurück, Balken weg
+	main_node._boss.take_damage(99999, player)
+	await process_frame
+	await process_frame
+	_check(main_node._boss == null, "Boss: Nach Tod kein Boss mehr")
+	_check(not main_node._boss_bar.visible, "Boss: Balken nach Tod versteckt")
+	_check(main_node._boss_timer < 1.0, "Boss: Timer zurückgesetzt")
+
 	# --- Ergebnis ---
 	if _failures.is_empty():
 		print("=== ALLE TESTS BESTANDEN ===")
