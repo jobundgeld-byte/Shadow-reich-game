@@ -15,6 +15,13 @@ const BASE_SPEED := 220.0
 const BASE_ATTACK_RANGE := 78.0
 const BASE_ATTACK_COOLDOWN := 0.45
 
+## PvP-Balance: Skill-Schaden gegen Spieler = 50% vom PvM-Schaden.
+const PVP_DAMAGE_MULT := 0.5
+## Krieger-Schild: 60% weniger Schaden (nicht unverwundbar — sonst broken im PvP).
+const SHIELD_REDUCTION := 0.6
+## Klinge-Tempo: +60% Angriffstempo (nicht 2x — sonst zu viel Burst im PvP).
+const HASTE_SPEED_MULT := 1.6
+
 var max_hp := 100
 var hp := 100
 var level := 1
@@ -66,6 +73,8 @@ func set_class(p_class_id: String) -> void:
 	hp_changed.emit(hp, max_hp)
 
 ## Klassen-Skill benutzen. Gibt false zurück, wenn der Skill noch abkühlt.
+## Balance (PvM + PvP): Alles skaliert mit Level/Angriff, kein hartes Unverwundbar,
+## PvP-Schaden = 50% (PVP_DAMAGE_MULT).
 func use_skill() -> bool:
 	if _skill_timer > 0.0:
 		return false
@@ -73,19 +82,26 @@ func use_skill() -> bool:
 	_skill_timer = float(def["skill_cooldown"])
 	match class_id:
 		"krieger":
-			# Schatten-Schild: 5 s unverwundbar
+			# Schatten-Schild: 5 s lang 60% weniger Schaden (nicht unverwundbar)
 			_shield_timer = 5.0
 		"klinge":
-			# Blitz-Angriff: 5 s doppeltes Angriffstempo
-			_haste_timer = 5.0
+			# Blitz-Angriff: 4 s lang +60% Angriffstempo
+			_haste_timer = 4.0
 		"magier":
-			# Schatten-Blitz: alle Gegner in 220 px für 30 Schaden
+			# Schatten-Blitz: Schaden skaliert mit Level + Angriff
+			# PvM: 20 + Level*3 + Angriff. PvP (gegen Spieler): 50% davon.
+			var dmg: int = 20 + level * 3 + attack_damage
 			for node in get_tree().get_nodes_in_group("attackable"):
 				if is_instance_valid(node) and global_position.distance_to(node.global_position) <= 220.0:
-					node.take_damage(30, self)
+					node.take_damage(dmg, self)
+			for other in get_tree().get_nodes_in_group("player"):
+				if other != self and is_instance_valid(other) and global_position.distance_to(other.global_position) <= 220.0:
+					other.take_damage(int(round(float(dmg) * PVP_DAMAGE_MULT)), self)
 		"heiler":
-			# Geist-Heilung: sofort +50 HP
-			hp = mini(max_hp, hp + 50)
+			# Geist-Heilung: skaliert mit Level + Max-HP
+			# Level 1 (100 Max-HP): 30+5+25 = 60. Level 10 (145 Max-HP): 30+50+36 = 116.
+			var heal: int = 30 + level * 5 + max_hp / 4
+			hp = mini(max_hp, hp + heal)
 			hp_changed.emit(hp, max_hp)
 	return true
 
@@ -126,8 +142,8 @@ func _physics_process(delta: float) -> void:
 func try_attack() -> void:
 	if _attack_timer > 0.0:
 		return
-	# Klinge-Skill (Blitz-Angriff): doppeltes Tempo
-	_attack_timer = attack_cooldown * (0.5 if _haste_timer > 0.0 else 1.0)
+	# Klinge-Skill (Blitz-Angriff): +60% Tempo = Cooldown / 1.6
+	_attack_timer = attack_cooldown * (1.0 / HASTE_SPEED_MULT if _haste_timer > 0.0 else 1.0)
 	var target := _nearest_attackable()
 	if target:
 		target.take_damage(attack_damage, self)
@@ -148,9 +164,9 @@ func _nearest_attackable() -> Node2D:
 	return best
 
 func take_damage(amount: int, _from) -> void:
-	# Krieger-Skill (Schatten-Schild): unverwundbar
+	# Krieger-Skill (Schatten-Schild): 60% weniger Schaden (nicht unverwundbar)
 	if _shield_timer > 0.0:
-		return
+		amount = int(round(float(amount) * (1.0 - SHIELD_REDUCTION)))
 	hp = maxi(0, hp - amount)
 	hp_changed.emit(hp, max_hp)
 	sprite.modulate = Color(1.8, 0.5, 0.5)

@@ -367,27 +367,41 @@ func _run() -> void:
 	# Heiler
 	main_node._apply_class("heiler")
 	_check(player.max_hp == 100 and player.attack_damage == 10, "Klassen: Heiler-Stats (HP 100, DMG 10)")
-	# Skills
+	# Skills (BALANCE: PvM + PvP, alles skaliert, kein hartes Unverwundbar)
+	# Für saubere Werte: Level auf 1 zurücksetzen, dann Klasse neu wählen
+	player.level = 1
+	player.exp = 0
+	# Heiler: Heilung skaliert (Level 1, Max-HP 100): 30+5+25 = 60
 	main_node._apply_class("heiler")
-	player.hp = 50
+	player.hp = 30
 	_check(player.use_skill(), "Skill: Heiler-Heilung auslösbar")
-	_check(player.hp == 100, "Skill: Heiler heilt +50 HP (50 -> %d)" % player.hp)
+	_check(player.hp == 90, "Skill: Heiler heilt skaliert (30 -> %d, erwartet 90)" % player.hp)
 	_check(not player.use_skill(), "Skill: Cooldown blockt zweiten Skill")
-	# Krieger-Schild: unverwundbar
+	# Krieger-Schild: 60% weniger Schaden (NICHT unverwundbar — PvP-Balance)
 	main_node._apply_class("krieger")
 	_check(player.use_skill(), "Skill: Krieger-Schild auslösbar")
 	var hp_before: int = player.hp
 	player.take_damage(50, null)
-	_check(player.hp == hp_before, "Skill: Schild blockt Schaden (HP %d)" % player.hp)
-	# Magier-Blitz: AoE-Schaden
+	_check(player.hp == hp_before - 20, "Skill: Schild reduziert Schaden um 60%% (50 -> 20 Schaden, HP %d)" % player.hp)
+	# Klinge: +60% Tempo (Cooldown / 1.6)
+	main_node._apply_class("klinge")
+	_check(player.use_skill(), "Skill: Klinge-Blitz auslösbar")
+	player.try_attack()
+	_check(player._attack_timer > 0.0 and player._attack_timer <= 0.30 * 0.625 + 0.01, "Skill: Klinge-Tempo verkürzt Cooldown (%.3f)" % player._attack_timer)
+	# Magier-Blitz: Schaden skaliert (Level 1, DMG 22): 20+3+22 = 45
 	main_node._apply_class("magier")
-	var slime2 = main_node.get_tree().get_first_node_in_group("attackable")
-	if slime2 and slime2 is ShadowEnemy:
-		# Spieler nah an den Schleim stellen (Skill hat 220 px Reichweite)
-		player.position = slime2.global_position + Vector2(50, 0)
-		var slime_hp: int = slime2.hp
+	var wolf2 = null
+	for node in main_node.get_tree().get_nodes_in_group("attackable"):
+		if node is ShadowEnemy and node.max_hp == 55:
+			wolf2 = node
+			break
+	if wolf2:
+		player.position = wolf2.global_position + Vector2(50, 0)
+		var wolf_hp: int = wolf2.hp
 		_check(player.use_skill(), "Skill: Magier-Blitz auslösbar")
-		_check(slime2.hp < slime_hp, "Skill: Magier-Blitz trifft Gegner (HP %d -> %d)" % [slime_hp, slime2.hp])
+		_check(wolf2.hp == wolf_hp - 45, "Skill: Magier-Blitz skaliert (Wolf HP %d -> %d, erwartet -45)" % [wolf_hp, wolf2.hp])
+	else:
+		_check(false, "Skill: Kein Wolf für Magier-Test gefunden")
 	# Skill-Button zeigt Skill-Namen
 	_check(main_node._skill_button.text == "Schatten-Blitz", "Klassen: Skill-Button zeigt Skill-Namen")
 

@@ -36,3 +36,15 @@ Jeder Fehler + Warum + Wie gefixt + Was gelernt. Ein Fehler darf nur 1x passiere
 - **Warum:** `var is_wolf := enemy.max_hp > 40` — `enemy` kommt aus `scene.instantiate()` (Typ Node), also ist `enemy.max_hp` ein Variant. Ein Vergleich von Variant gibt Variant zurück, `:=` kann daraus kein bool ableiten.
 - **Fix:** Explizit typisieren: `var is_wolf: bool = int(enemy.max_hp) > 40`. Danach alle 87 Tests grün.
 - **Gelernt:** Bei Werten aus untypisierten Nodes (instantiate(), get_node()) IMMER explizit typisieren (`var x: bool = ...`), nie `:=` bei Variant-Vergleichen. Und: Ein Parse-Fehler lässt den Headless-Test hängen — Prozess killen, Fehler fixen, neu importieren.
+
+## 2026-12-11 — set_joystick_dir beim Klassen-Umbau aus player.gd gelöscht
+- **Fehler:** Test hing, Script-Fehler: "Nonexistent function 'set_joystick_dir' in base 'CharacterBody2D (ShadowPlayer)'" (test_game.gd:34). main.gd + Test rufen die Funktion auf, sie existierte nicht mehr.
+- **Warum:** Beim Einfügen der Klassen-Methoden (set_class, use_skill) wurde die Funktion set_joystick_dir aus player.gd überschrieben/gelöscht (falscher old_text beim Edit).
+- **Fix:** set_joystick_dir wieder zu player.gd hinzugefügt. Danach liefen die Tests weiter (117/117 grün nach den anderen Fixes).
+- **Gelernt:** Nach jedem größeren Edit in player.gd/main.gd sofort einen schnellen Syntax-Check laufen lassen (kurzer Headless-Test mit timeout), bevor der lange Test startet. Und: Ein fehlender Funktionsaufruf lässt den Headless-Test hängen — mit timeout arbeiten + Prozess killen.
+
+## 2026-12-11 — Gespeicherte Klasse/Erfolge verfälschen den Test
+- **Fehler:** Test "Spieler HP = 100" schlug fehl, weil eine gespeicherte Klasse (Magier, HP 80) aus dem Vortest beim Start geladen wurde.
+- **Warum:** Klassen, Erfolge und Ideen werden in user://-JSONs gespeichert und überleben Testläufe. Der Test muss mit Standard-Werten starten.
+- **Fix:** test_game.gd _run() löscht jetzt vor dem Szenen-Start: GameClasses.clear(), Achievements.clear_all(), Ideas.clear_all(). Danach alle 117 Tests grün.
+- **Gelernt:** Tests, die persistente Daten nutzen, müssen den Speicher vorher leeren. user://-Dateien überleben zwischen Läufen — immer am Testanfang zurücksetzen.
