@@ -33,6 +33,8 @@ var _toast_timer := 0.0
 @onready var _potion_button: Button = $UI/PotionButton
 @onready var _ideas_button: Button = $UI/IdeasButton
 @onready var _shop_button: Button = $UI/ShopButton
+@onready var _chat_button: Button = $UI/ChatButton
+@onready var _chat_panel: ShadowChat = $UI/ChatPanel
 @onready var _inventory_panel: Panel = $UI/InventoryPanel
 @onready var _inv_shard: Label = $UI/InventoryPanel/VBox/ShardLabel
 @onready var _inv_potion: Label = $UI/InventoryPanel/VBox/PotionLabel
@@ -178,7 +180,10 @@ func _spawn_crystal() -> void:
 	var crystal = CRYSTAL_SCENE.instantiate()
 	crystal.position = Vector2(1420, 600)
 	add_child(crystal)
-	crystal.smashed.connect(func() -> void: _show_toast("Schatten-Kristall zerschlagen! Loot erhalten."))
+	crystal.smashed.connect(func() -> void:
+		_show_toast("Schatten-Kristall zerschlagen! Loot erhalten.")
+		_chat_panel.add_system("Schatten-Kristall zerschlagen! Er kommt in 30 s wieder.")
+	)
 
 func spawn_drop(item_id: String, pos: Vector2) -> void:
 	var item = ITEM_SCENE.instantiate()
@@ -214,6 +219,7 @@ func _connect_ui() -> void:
 	_idea_close.pressed.connect(_toggle_ideas)
 	_shop_button.pressed.connect(_toggle_shop)
 	_shop_close.pressed.connect(_toggle_shop)
+	_chat_button.pressed.connect(_toggle_chat)
 	_buy_potion.pressed.connect(func() -> void: _buy_item("potion", PRICE_POTION, "Heiltrank"))
 	_buy_sword.pressed.connect(func() -> void: _buy_item("sword", PRICE_SWORD, "Schwert-Upgrade"))
 	_buy_stone.pressed.connect(func() -> void: _buy_item("stone", PRICE_STONE, "Schutz-Stein"))
@@ -221,15 +227,23 @@ func _connect_ui() -> void:
 	for cat in Ideas.CATEGORIES:
 		_idea_category.add_item(cat)
 
+func _toggle_chat() -> void:
+	_chat_panel.visible = not _chat_panel.visible
+	_ideas_panel.visible = false
+	_shop_panel.visible = false
+	_inventory_panel.visible = false
+
 func _toggle_ideas() -> void:
 	_ideas_panel.visible = not _ideas_panel.visible
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
+	_chat_panel.visible = false
 
 func _toggle_shop() -> void:
 	_shop_panel.visible = not _shop_panel.visible
 	_ideas_panel.visible = false
 	_inventory_panel.visible = false
+	_chat_panel.visible = false
 
 func _submit_idea() -> void:
 	var title := _idea_title.text.strip_edges()
@@ -294,6 +308,7 @@ func _on_exp_changed(current: int, needed: int) -> void:
 func _on_level_changed(new_level: int) -> void:
 	_level_label.text = "Level " + str(new_level)
 	_show_toast("Level aufgestiegen! Level " + str(new_level))
+	_chat_panel.add_system("Level aufgestiegen! Du bist jetzt Level %d." % new_level)
 
 func _on_coins_changed(amount: int) -> void:
 	_coins_label.text = "Schatten-Münzen: " + str(amount)

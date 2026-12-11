@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/joystick.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/minimap.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/chat.gd" id="4"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_bg"]
 bg_color = Color(0.08, 0.08, 0.12, 0.75)
@@ -258,6 +259,60 @@ offset_right = 176.0
 offset_bottom = 188.0
 theme_override_font_sizes/font_size = 20
 text = "SHOP"
+
+[node name="ChatButton" type="Button" parent="UI"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -248.0
+offset_right = 184.0
+offset_bottom = -196.0
+theme_override_font_sizes/font_size = 20
+text = "CHAT"
+
+[node name="ChatPanel" type="Panel" parent="UI"]
+visible = false
+theme_override_styles/panel = SubResource("StyleBoxFlat_inv_panel")
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -480.0
+offset_right = 436.0
+offset_bottom = -260.0
+script = ExtResource("4")
+
+[node name="VBox" type="VBoxContainer" parent="UI/ChatPanel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+theme_override_constants/separation = 6
+
+[node name="ChatLog" type="RichTextLabel" parent="UI/ChatPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/normal_font_size = 16
+text = ""
+fit_content = false
+scroll_active = true
+
+[node name="InputRow" type="HBoxContainer" parent="UI/ChatPanel/VBox"]
+theme_override_constants/separation = 6
+
+[node name="ChatInput" type="LineEdit" parent="UI/ChatPanel/VBox/InputRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 40)
+placeholder_text = "Nachricht schreiben..."
+
+[node name="SendButton" type="Button" parent="UI/ChatPanel/VBox/InputRow"]
+custom_minimum_size = Vector2(80, 40)
+theme_override_font_sizes/font_size = 18
+text = "Senden"
 
 [node name="IdeasPanel" type="Panel" parent="UI"]
 visible = false

@@ -46,7 +46,12 @@ Rechtshinweis im Spiel + Store: "Eigenständiges Spiel. Nicht verbunden mit, nic
 ### Schadenszahlen (Benny: Ja, gute Idee, 2026-12-11) — FERTIG + GETESTET
 - Schwebende Schadenszahl ("-12", gold, mit schwarzem Rand) über jedem getroffenen Gegner/Kristall. Steigt 40 px auf, blendet in 0,8 s aus, löscht sich selbst. Neue Datei: scripts/damage_number.gd. Gegner + Kristall rufen Main.spawn_damage_number() in take_damage() auf.
 - Selbst-Check: 33/33 Tests bestanden (14 Schritt 1 + 12 Schritt 2 + 4 Minimap + 3 Schadenszahlen: zeigt "-12", gespawnt, löscht sich selbst). Commit 386224c, auf GitHub gepusht, Drive-Backup "shadow-reich-game-v1-schritt2-schadenszahlen.zip".
-- Nächster Schritt: Ideen-Formular (💬-Button) + Shop-Test (Schritt 3) — dann Version 1.0.
+### Schritt 3 (2026-12-11): Ideen-Formular + Shop-Test — FERTIG + GETESTET — VERSION 1.0 SPIELBAR
+- Ideen-Formular (💬-Button): Panel mit Titel (LineEdit), Beschreibung (TextEdit), Kategorie-Dropdown (Neuer Boss / Waffe / Map / Bug / Sonstiges), Absenden-Button. Speichert in user://ideas.json (Spieler, Datum, Titel, Beschreibung, Kategorie, Likes 0, Status "Neu"). Leere Felder werden abgelehnt. Neue Datei: scripts/ideas.gd.
+- Shop-Test (SHOP-Button, oben links): Panel mit 3 Items, alles nur In-Game-Währung (Schatten-Münzen, kein Echtgeld in 1.0): Heiltrank 10 Münzen (+1 Trank), Schwert-Upgrade 50 Münzen (+3 Schaden), Schutz-Stein 25 Münzen (+1 Stein im Inventar). Kauf nur mit genug Münzen, sonst Toast "Nicht genug Schatten-Münzen!".
+- Selbst-Check: 49/49 Tests bestanden (14 Schritt 1 + 12 Schritt 2 + 4 Minimap + 3 Schadenszahlen + 16 Schritt 3). Main-Szene lief 600 Frames ohne Fehler.
+- VERSION 1.0 FERTIG (2026-12-11): Startdorf + Laufen + Kämpfen + 1 Kristall zerschlagen + Shop-Test + Ideen-Formular. Commit 15131b7, auf GitHub gepusht, Drive-Backup "shadow-reich-game-v1.0.zip".
+- Nächster Schritt (nach Bennys Ja): Android-Export (APK) + Gilde + Schatten-Arena (PvP) + Bosse alle 30 Min.
 
 ## Gelerntes Wissen
 - Godot 4 GDScript: `:=` braucht einen klar typisierten Wert. Funktionen, die Node oder null zurückgeben, müssen `-> Node2D` deklariert sein, sonst Parse-Fehler "Cannot infer the type".

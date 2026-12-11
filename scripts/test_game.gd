@@ -207,6 +207,30 @@ func _run() -> void:
 	main_node._toggle_shop()
 	_check(main_node._shop_panel.visible, "Shop-Panel öffnet sich")
 
+	# ===== VERSION 1.1: Welt-Chat =====
+	var chat: ShadowChat = main_node.get_node("UI/ChatPanel") as ShadowChat
+	_check(chat != null, "Chat-Panel vorhanden")
+	if chat:
+		# Willkommens-Nachricht ist da (aus _ready)
+		_check(chat.has_text("Willkommen"), "Chat zeigt Willkommens-Nachricht")
+		# Eigene Nachricht senden
+		chat.add_message("Brudi", "Hallo Welt!", Color(0.75, 0.85, 1.0))
+		_check(chat.has_text("Hallo Welt!"), "Chat zeigt eigene Nachricht")
+		# /hilfe Befehl
+		chat._on_send_text("/hilfe")
+		_check(chat.has_text("Befehle"), "Chat /hilfe zeigt Hilfe")
+		# Unbekannter Befehl
+		chat._on_send_text("/falsch")
+		_check(chat.has_text("Unbekannter Befehl"), "Chat meldet unbekannten Befehl")
+		# System-Nachricht
+		chat.add_system("Boss erscheint in 5 Minuten!")
+		_check(chat.has_text("Boss erscheint"), "Chat zeigt System-Nachricht")
+	# Chat-Panel lässt sich öffnen/schliessen
+	main_node._toggle_chat()
+	_check(main_node._chat_panel.visible, "Chat-Panel öffnet sich")
+	main_node._toggle_chat()
+	_check(not main_node._chat_panel.visible, "Chat-Panel schliesst sich")
+
 	# --- Ergebnis ---
 	if _failures.is_empty():
 		print("=== ALLE TESTS BESTANDEN ===")
