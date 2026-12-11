@@ -122,6 +122,28 @@ var _prev_item_counts := {}
 @onready var _quest_panel: Panel = $UI/QuestPanel
 @onready var _quest_list: VBoxContainer = $UI/QuestPanel/VBox/QuestList
 @onready var _quest_close: Button = $UI/QuestPanel/VBox/CloseButton
+# Werkbank + Alchemie
+@onready var _workbench_button: Button = $UI/WorkbenchButton
+@onready var _workbench_panel: Panel = $UI/WorkbenchPanel
+@onready var _recipe_list: VBoxContainer = $UI/WorkbenchPanel/VBox/RecipeList
+@onready var _workbench_close: Button = $UI/WorkbenchPanel/VBox/CloseButton
+# Item-Shop (Echtgeld) + Schlüssel
+@onready var _itemshop_button: Button = $UI/ItemShopButton
+@onready var _itemshop_panel: Panel = $UI/ItemShopPanel
+@onready var _item_list: VBoxContainer = $UI/ItemShopPanel/VBox/ItemList
+@onready var _shop_key_label: Label = $UI/ItemShopPanel/VBox/ShopKeyLabel
+@onready var _itemshop_close: Button = $UI/ItemShopPanel/VBox/CloseButton
+# Spezial-Attacke (Skill 2, ab Level 5)
+@onready var _skill2_button: Button = $UI/Skill2Button
+
+# Item-Shop (Echtgeld-Katalog): id, name, preis, belohnung {type, amount/item}
+const ITEMSHOP_ITEMS := [
+	{"id": "starter", "name": "Starter-Paket", "price": "0,99 €", "desc": "500 Münzen + Schatten-Schwert", "reward_coins": 500, "reward_item": ""},
+	{"id": "coins_small", "name": "1000 Schatten-Münzen", "price": "1,99 €", "desc": "1000 Münzen für Shop & Werkbank", "reward_coins": 1000, "reward_item": ""},
+	{"id": "coins_big", "name": "3000 Schatten-Münzen", "price": "4,99 €", "desc": "3000 Münzen für Shop & Werkbank", "reward_coins": 3000, "reward_item": ""},
+	{"id": "stone_pack", "name": "Schutz-Stein", "price": "2,99 €", "desc": "1 Schutz-Stein (schützt beim Verbessern)", "reward_coins": 0, "reward_item": "stone"},
+	{"id": "pet", "name": "Mini-Shadow Pet", "price": "4,99 €", "desc": "Kleiner Schatten-Kater als Begleiter (+500 Münzen)", "reward_coins": 500, "reward_item": ""},
+]
 
 var _achievements := Achievements.new()
 var _last_coins := 0
@@ -130,6 +152,9 @@ var _last_coins := 0
 @onready var _inv_potion: Label = $UI/InventoryPanel/VBox/PotionLabel
 @onready var _inv_ore: Label = $UI/InventoryPanel/VBox/OreLabel
 @onready var _inv_heart: Label = $UI/InventoryPanel/VBox/HeartLabel
+@onready var _inv_strong_potion: Label = $UI/InventoryPanel/VBox/StrongPotionLabel
+@onready var _inv_stone: Label = $UI/InventoryPanel/VBox/StoneLabel
+@onready var _inv_key: Label = $UI/InventoryPanel/VBox/KeyLabel
 @onready var _inv_close: Button = $UI/InventoryPanel/VBox/CloseButton
 # Ideen-Formular
 @onready var _ideas_panel: Panel = $UI/IdeasPanel
@@ -184,6 +209,7 @@ func _use_skill() -> void:
 	if player.use_skill():
 		var def: Dictionary = GameClasses.get_def(player.class_id)
 		_show_toast("Skill: %s!" % def["skill_name"])
+		_record_quest("skill_use", 1)
 	else:
 		_show_toast("Skill lädt noch... (%d s)" % int(ceil(player.skill_cooldown_left())))
 
@@ -194,6 +220,8 @@ func show_crit(pos: Vector2) -> void:
 func _toggle_equipment() -> void:
 	_equip_panel.visible = not _equip_panel.visible
 	_quest_panel.visible = false
+	_workbench_panel.visible = false
+	_itemshop_panel.visible = false
 	_ideas_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
@@ -237,6 +265,8 @@ func _buy_equipment(slot: String, item_name: String, price: int, pvp: bool) -> v
 	if player.coins < price:
 		_show_toast("Nicht genug Schatten-Münzen! (%d nötig)" % price)
 		return
+	if slot == "armor":
+		_record_quest("buy_armor", 1)
 	player.coins -= price
 	player.coins_changed.emit(player.coins)
 	# 2 zufällige Boni (PvM für Waffe/Rüstung, PvP für Amulett)
@@ -263,6 +293,7 @@ func _reroll_bonus(slot: String) -> void:
 	var idx: int = _equip_rng.randi_range(0, bonuses.size() - 1)
 	if player.reroll_bonus(slot, idx):
 		_show_toast("Bonus neu gewürfelt: %s" % Bonuses.text(player.equipment[slot]["bonuses"][idx]))
+		_record_quest("reroll", 1)
 		_refresh_equipment()
 
 func _build_ground() -> void:
@@ -388,7 +419,7 @@ func _spawn_enemies() -> void:
 		var slime = ENEMY_SCENE.instantiate()
 		slime.position = pos
 		add_child(slime)
-		slime.died.connect(func() -> void: _unlock_check(_achievements.record("slimes", 1)))
+		slime.died.connect(func() -> void: _unlock_check(_achievements.record("slimes", 1)); _record_quest("slime", 1); _record_damage())
 	# Wölfe im Kristall-Wald (Osten, stärker)
 	var wolf_spots := [
 		Vector2(1400, 300), Vector2(1520, 520), Vector2(1450, 900),
@@ -398,7 +429,7 @@ func _spawn_enemies() -> void:
 		var wolf = WOLF_SCENE.instantiate()
 		wolf.position = pos
 		add_child(wolf)
-		wolf.died.connect(func() -> void: _unlock_check(_achievements.record("wolves", 1)))
+		wolf.died.connect(func() -> void: _unlock_check(_achievements.record("wolves", 1)); _record_quest("wolf", 1); _record_damage())
 
 func _spawn_crystal() -> void:
 	var crystal = CRYSTAL_SCENE.instantiate()
@@ -514,8 +545,11 @@ func _spawn_cave_enemy(scene: PackedScene, rng: RandomNumberGenerator, hp_mult: 
 		# Erfolge: Schleim/Wolf-Zähler (Boss zählt als Wolf)
 		if is_wolf:
 			_unlock_check(_achievements.record("wolves", 1))
+			_record_quest("wolf", 1)
 		else:
 			_unlock_check(_achievements.record("slimes", 1))
+			_record_quest("slime", 1)
+		_record_damage()
 		_on_cave_enemy_died(enemy)
 	)
 
@@ -548,6 +582,7 @@ func _descend() -> void:
 		_leave_cave()
 		return
 	_cave_depth += 1
+	_record_quest("depth", 1)
 	_unlock_check(_achievements.record("depth", 1))
 	_depth_label.text = "Tiefe %d / 100" % _cave_depth
 	_show_toast("Tiefe %d — es wird dunkler..." % _cave_depth)
@@ -685,13 +720,15 @@ func _toggle_quests() -> void:
 	_ach_panel.visible = false
 	_equip_panel.visible = false
 	_trade_panel.visible = false
+	_workbench_panel.visible = false
+	_itemshop_panel.visible = false
 	if _quest_panel.visible:
 		_refresh_quests()
 
 func _refresh_quests() -> void:
 	for child in _quest_list.get_children():
 		child.queue_free()
-	for def in _quests.visible_quests():
+	for def in _quests.visible_quests(player.level):
 		var qid: String = def["id"]
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
@@ -708,9 +745,16 @@ func _refresh_quests() -> void:
 		elif _quests.is_done(qid):
 			status = " — FERTIG! Belohnung abholen"
 			label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
-		label.text = "%s\n%s (%d/%d) — %d Münzen%s%s" % [
-			def["title"], def["desc"], prog, target, int(def["reward_coins"]),
-			" + Herz-Amulett" if def["reward_item"] == "heart_amulet" else "", status]
+		var reward_extra := ""
+		if def["reward_item"] == "heart_amulet":
+			reward_extra = " + Herz-Amulett"
+		elif def["reward_item"] == "mount":
+			reward_extra = " + Mount"
+		elif def["reward_item"] == "shop_key":
+			reward_extra = " + SCHLÜSSEL (Item-Shop)"
+		label.text = "[%s] %s\n%s (%d/%d) — %d Münzen%s%s" % [
+			def.get("category", ""), def["title"], def["desc"], prog, target, int(def["reward_coins"]),
+			reward_extra, status]
 		row.add_child(label)
 		if _quests.is_done(qid) and not _quests.is_claimed(qid):
 			var btn := Button.new()
@@ -728,10 +772,19 @@ func _claim_quest(qid: String) -> void:
 	var coins: int = int(def["reward_coins"])
 	player.add_coins(coins)
 	var extra := ""
-	if def.get("reward_item", "") == "heart_amulet":
+	var reward_item: String = def.get("reward_item", "")
+	if reward_item == "heart_amulet":
 		# Herz-Amulett: garantierter Duell-Bonus +15% (selten)
 		player.equip("amulet", {"name": "Herz-Amulett", "bonuses": [{"id": "duel_dmg", "value": 15}, {"id": "max_hp", "value": 20}]})
 		extra = " + Herz-Amulett (Duell-Bonus +15%)"
+	elif reward_item == "mount":
+		# Mount: Schatten-Wolf (+30% Tempo)
+		player.set_mount(true)
+		extra = " + Mount: Schatten-Wolf (+30% Tempo)!"
+	elif reward_item == "shop_key":
+		# Schlüssel zum Item-Shop (1 Echtgeld-Item gratis)
+		player.add_item("shop_key", 1)
+		extra = " + SCHLÜSSEL zum Item-Shop (1 Echtgeld-Item gratis)!"
 	_show_toast("Quest '%s' abgeschlossen! +%d Münzen%s" % [def["title"], coins, extra])
 	_chat_panel.add_system("Quest abgeschlossen: %s (+%d Münzen%s)" % [def["title"], coins, extra])
 	_refresh_quests()
@@ -743,6 +796,141 @@ func _record_quest(event: String, amount: int = 1) -> void:
 		var def: Dictionary = Quests.DEFS[qid]
 		_show_toast("Quest fertig: %s — Belohnung abholen!" % def["title"])
 		_chat_panel.add_system("Quest fertig: %s — hol dir die Belohnung bei QUESTS ab!" % def["title"])
+
+## Gesamt-Schaden seit letztem Mal an die Waffen-Quest melden
+var _last_damage := 0
+func _record_damage() -> void:
+	var now: int = player.total_damage_dealt
+	if now > _last_damage:
+		_record_quest("damage", now - _last_damage)
+		_last_damage = now
+
+# ===== SPEZIAL-ATTACKE (Skill 2, ab Level 5) =====
+func _use_skill2() -> void:
+	if player.level < 5:
+		_show_toast("Spezial-Attacke ab Level 5! (Du bist Level %d)" % player.level)
+		return
+	if player.use_skill2():
+		var def: Dictionary = GameClasses.get_def(player.class_id)
+		_show_toast("Spezial: %s!" % def["skill2_name"])
+		_record_quest("skill_use", 1)
+	else:
+		_show_toast("Spezial lädt noch... (%d s)" % int(ceil(player.skill2_cooldown_left())))
+
+# ===== WERKBANK & ALCHEMIE =====
+func _toggle_workbench() -> void:
+	_workbench_panel.visible = not _workbench_panel.visible
+	_ideas_panel.visible = false
+	_shop_panel.visible = false
+	_inventory_panel.visible = false
+	_chat_panel.visible = false
+	_ach_panel.visible = false
+	_equip_panel.visible = false
+	_trade_panel.visible = false
+	_quest_panel.visible = false
+	_itemshop_panel.visible = false
+	if _workbench_panel.visible:
+		_refresh_workbench()
+
+func _refresh_workbench() -> void:
+	for child in _recipe_list.get_children():
+		child.queue_free()
+	for recipe_id in Crafting.RECIPES.keys():
+		var recipe: Dictionary = Crafting.RECIPES[recipe_id]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var label := Label.new()
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_font_size_override("font_size", 17)
+		var can: bool = Crafting.can_craft(player.inventory, recipe_id)
+		label.text = "%s\n%s\nKosten: %s" % [recipe["name"], recipe["desc"], Crafting.cost_text(recipe_id)]
+		if not can:
+			label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
+		row.add_child(label)
+		var btn := Button.new()
+		btn.text = "Herstellen"
+		btn.custom_minimum_size = Vector2(120, 40)
+		btn.disabled = not can
+		var rid: String = recipe_id
+		btn.pressed.connect(func() -> void: _craft(rid))
+		row.add_child(btn)
+		_recipe_list.add_child(row)
+
+func _craft(recipe_id: String) -> void:
+	var recipe: Dictionary = Crafting.RECIPES.get(recipe_id, {})
+	if not Crafting.consume(player.inventory, recipe_id):
+		_show_toast("Nicht genug Material!")
+		return
+	player.inventory_changed.emit(player.inventory)
+	if recipe["result_type"] == "item":
+		player.add_item(recipe["result_id"], int(recipe["result_amount"]))
+		_show_toast("%s hergestellt!" % ShadowItem.display_name(recipe["result_id"]))
+	else:
+		# Ausrüstung: neue Waffe mit 2 zufälligen Boni
+		var bonuses: Array = [Bonuses.random_bonus(_equip_rng, false), Bonuses.random_bonus(_equip_rng, false)]
+		player.equip("weapon", {"name": "Schatten-Klinge", "bonuses": bonuses})
+		var bonus_texts: Array[String] = []
+		for b in bonuses:
+			bonus_texts.append(Bonuses.text(b))
+		_show_toast("Schatten-Klinge geschmiedet! Boni: %s" % ", ".join(bonus_texts))
+	_record_quest("craft", 1)
+	_refresh_workbench()
+
+# ===== ITEM-SHOP (Echtgeld) + SCHLÜSSEL =====
+func _toggle_itemshop() -> void:
+	_itemshop_panel.visible = not _itemshop_panel.visible
+	_ideas_panel.visible = false
+	_shop_panel.visible = false
+	_inventory_panel.visible = false
+	_chat_panel.visible = false
+	_ach_panel.visible = false
+	_equip_panel.visible = false
+	_trade_panel.visible = false
+	_quest_panel.visible = false
+	_workbench_panel.visible = false
+	if _itemshop_panel.visible:
+		_refresh_itemshop()
+
+func _refresh_itemshop() -> void:
+	for child in _item_list.get_children():
+		child.queue_free()
+	var keys: int = player.item_count("shop_key")
+	_shop_key_label.text = "Schlüssel: %d (aus der Hauptstory — 1 Item gratis wählen)" % keys
+	for item in ITEMSHOP_ITEMS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var label := Label.new()
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_font_size_override("font_size", 17)
+		label.text = "%s — %s\n%s" % [item["name"], item["price"], item["desc"]]
+		row.add_child(label)
+		if keys > 0:
+			var btn := Button.new()
+			btn.text = "Gratis mit Schlüssel"
+			btn.custom_minimum_size = Vector2(170, 40)
+			var it: Dictionary = item
+			btn.pressed.connect(func() -> void: _redeem_with_key(it))
+			row.add_child(btn)
+		_item_list.add_child(row)
+
+## 1 Echtgeld-Item mit dem Schlüssel aus der Hauptstory gratis wählen
+func _redeem_with_key(item: Dictionary) -> void:
+	if player.item_count("shop_key") <= 0:
+		_show_toast("Du hast keinen Schlüssel! (Hauptstory bis Level 90 spielen)")
+		return
+	player.inventory["shop_key"] = player.item_count("shop_key") - 1
+	player.inventory_changed.emit(player.inventory)
+	var coins: int = int(item["reward_coins"])
+	if coins > 0:
+		player.add_coins(coins)
+	var reward_item: String = item.get("reward_item", "")
+	if reward_item != "":
+		player.add_item(reward_item, 1)
+	_show_toast("Schlüssel benutzt! Du hast '%s' gratis bekommen!" % item["name"])
+	_chat_panel.add_system("Schlüssel eingelöst: %s (gratis aus dem Item-Shop)!" % item["name"])
+	_refresh_itemshop()
 
 # ===== SCHATTEN-BOSS alle 30 Minuten =====
 func _spawn_boss() -> void:
@@ -782,6 +970,8 @@ func _spawn_boss() -> void:
 		_boss_bar.visible = false
 		_show_toast("Schatten-Riese besiegt! Nächster Boss in 30 Minuten.")
 		_chat_panel.add_system("Schatten-Riese besiegt! Nächster Boss in 30 Minuten.")
+		_record_quest("boss", 1)
+		_record_damage()
 	)
 
 func spawn_damage_number(amount: int, pos: Vector2) -> void:
@@ -839,6 +1029,14 @@ func _connect_ui() -> void:
 	# Quests
 	_quest_button.pressed.connect(_toggle_quests)
 	_quest_close.pressed.connect(_toggle_quests)
+	# Werkbank + Alchemie
+	_workbench_button.pressed.connect(_toggle_workbench)
+	_workbench_close.pressed.connect(_toggle_workbench)
+	# Item-Shop (Echtgeld) + Schlüssel
+	_itemshop_button.pressed.connect(_toggle_itemshop)
+	_itemshop_close.pressed.connect(_toggle_itemshop)
+	# Spezial-Attacke (Skill 2)
+	_skill2_button.pressed.connect(_use_skill2)
 	# Erfolge: Münzen-Verdienst + Level verfolgen
 	_last_coins = player.coins
 	player.coins_changed.connect(func(c: int) -> void:
@@ -856,6 +1054,8 @@ func _connect_ui() -> void:
 func _toggle_chat() -> void:
 	_chat_panel.visible = not _chat_panel.visible
 	_quest_panel.visible = false
+	_workbench_panel.visible = false
+	_itemshop_panel.visible = false
 	_ideas_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
@@ -871,6 +1071,8 @@ func _unlock_check(newly: Array) -> void:
 func _toggle_achievements() -> void:
 	_ach_panel.visible = not _ach_panel.visible
 	_quest_panel.visible = false
+	_workbench_panel.visible = false
+	_itemshop_panel.visible = false
 	_ideas_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
@@ -917,6 +1119,8 @@ func _refresh_achievements() -> void:
 func _toggle_ideas() -> void:
 	_ideas_panel.visible = not _ideas_panel.visible
 	_quest_panel.visible = false
+	_workbench_panel.visible = false
+	_itemshop_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
 	_chat_panel.visible = false
@@ -926,6 +1130,8 @@ func _toggle_ideas() -> void:
 func _toggle_shop() -> void:
 	_shop_panel.visible = not _shop_panel.visible
 	_quest_panel.visible = false
+	_workbench_panel.visible = false
+	_itemshop_panel.visible = false
 	_ideas_panel.visible = false
 	_inventory_panel.visible = false
 	_chat_panel.visible = false
@@ -977,8 +1183,8 @@ func _use_potion() -> void:
 		_show_toast("Kein Heiltrank da (oder HP schon voll).")
 
 func _on_inventory_changed(_inventory: Dictionary) -> void:
-	# Quest-Fortschritt: nur Zuwachs zählen (Herz + Splitter beim Sammeln)
-	for item_id in ["heart", "shard"]:
+	# Quest-Fortschritt: nur Zuwachs zählen (Herz + Splitter + Erz beim Sammeln)
+	for item_id in ["heart", "shard", "ore"]:
 		var now: int = int(_inventory.get(item_id, 0))
 		var before: int = int(_prev_item_counts.get(item_id, 0))
 		if now > before:
@@ -991,6 +1197,9 @@ func _update_inventory_labels() -> void:
 	_inv_potion.text = "Heiltrank: %d" % player.item_count("potion")
 	_inv_ore.text = "Schatten-Erz: %d" % player.item_count("ore")
 	_inv_heart.text = "Schatten-Herz: %d (Quest-Item)" % player.item_count("heart")
+	_inv_strong_potion.text = "Starker Heiltrank: %d (+60 HP)" % player.item_count("strong_potion")
+	_inv_stone.text = "Schutz-Stein: %d" % player.item_count("stone")
+	_inv_key.text = "Schlüssel (Item-Shop): %d" % player.item_count("shop_key")
 
 func _on_hp_changed(current: int, maximum: int) -> void:
 	_hp_bar.max_value = maximum
@@ -1001,6 +1210,7 @@ func _on_exp_changed(current: int, needed: int) -> void:
 	_exp_bar.value = current
 
 func _on_level_changed(new_level: int) -> void:
+	_record_quest("level", new_level)
 	_level_label.text = "Level " + str(new_level)
 	_show_toast("Level aufgestiegen! Level " + str(new_level))
 	_chat_panel.add_system("Level aufgestiegen! Du bist jetzt Level %d." % new_level)

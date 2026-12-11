@@ -39,8 +39,16 @@ var attack_cooldown := BASE_ATTACK_COOLDOWN
 # Skill (Klassen-Fähigkeit): Cooldown + aktive Effekte
 var skill_cooldown := 0.0
 var _skill_timer := 0.0
+var _skill2_timer := 0.0
 var _shield_timer := 0.0
 var _haste_timer := 0.0
+var _heal_timer := 0.0  # Heil-Kreis (Heiler Skill 2): heilt über Zeit
+# Mount (Reiter-Quest ab Lvl 20): Schatten-Wolf, +30% Tempo
+var has_mount := false
+const MOUNT_SPEED_MULT := 1.3
+var _mount_sprite: Sprite2D
+# Gesamt-Schaden (für Waffen-Quest "Scharfe Klinge")
+var total_damage_dealt := 0
 
 var _attack_timer := 0.0
 var _facing := Vector2.RIGHT
@@ -59,6 +67,7 @@ func _ready() -> void:
 	add_to_group("player")
 	_rng.randomize()
 	_load_equipment()
+	_load_mount()
 	_apply_equipment_stats()
 	hp_changed.emit(hp, max_hp)
 	exp_changed.emit(exp, exp_needed)
@@ -137,6 +146,8 @@ func set_class(p_class_id: String) -> void:
 	attack_cooldown = float(def["attack_cooldown"])
 	skill_cooldown = 0.0
 	_skill_timer = 0.0
+	_skill2_timer = 0.0
+	_heal_timer = 0.0
 	hp_changed.emit(hp, max_hp)
 
 ## Klassen-Skill benutzen. Gibt false zurück, wenn der Skill noch abkühlt.
@@ -184,19 +195,128 @@ func skill_ready() -> bool:
 func skill_cooldown_left() -> float:
 	return _skill_timer
 
+## 2. Skill (Spezial-Attacke, ab Level 5). Gibt false zurück, wenn gesperrt oder abkühlend.
+func skill2_ready() -> bool:
+	return level >= int(GameClasses.get_def(class_id).get("skill2_min_level", 5)) and _skill2_timer <= 0.0
+
+func skill2_cooldown_left() -> float:
+	return _skill2_timer
+
+func use_skill2() -> bool:
+	var def: Dictionary = GameClasses.get_def(class_id)
+	if level < int(def.get("skill2_min_level", 5)):
+		return false
+	if _skill2_timer > 0.0:
+		return false
+	_skill2_timer = float(def["skill2_cooldown"])
+	match class_id:
+		"krieger":
+			# Schatten-Schlag: AoE um den Spieler (200 px), Schaden skaliert
+			var base_dmg: int = 15 + level * 4 + attack_damage
+			for node in get_tree().get_nodes_in_group("attackable"):
+				if node.is_in_group("player"):
+					continue
+				if is_instance_valid(node) and global_position.distance_to(node.global_position) <= 200.0:
+					var is_boss: bool = node is ShadowEnemy and node.scale.x > 2.0
+					var res: Array = Bonuses.calc_damage(base_dmg, get_all_bonuses(), false, is_boss, _rng)
+					node.take_damage(int(res[0]), self)
+					total_damage_dealt += int(res[0])
+			for other in get_tree().get_nodes_in_group("player"):
+				if other != self and is_instance_valid(other) and global_position.distance_to(other.global_position) <= 200.0:
+					var res2: Array = Bonuses.calc_damage(base_dmg, get_all_bonuses(), true, false, _rng)
+					other.take_damage(int(round(float(res2[0]) * PVP_DAMAGE_MULT)), self)
+					total_damage_dealt += int(res2[0])
+		"klinge":
+			# Doppel-Klinge: trifft das nächste Ziel 2x (2x Schaden)
+			var target := _nearest_attackable()
+			if target:
+				var is_pvp: bool = target.is_in_group("player")
+				var is_boss: bool = target is ShadowEnemy and target.scale.x > 2.0
+				var res: Array = Bonuses.calc_damage(attack_damage, get_all_bonuses(), is_pvp, is_boss, _rng)
+				var dmg: int = int(res[0])
+				if is_pvp:
+					dmg = int(round(float(dmg) * PVP_DAMAGE_MULT))
+				target.take_damage(dmg, self)
+				target.take_damage(dmg, self)
+				total_damage_dealt += dmg * 2
+		"magier":
+			# Schatten-Feuer: Fern-Angriff auf 1 Ziel (300 px), großer Schaden
+			var target2 := _nearest_attackable_in_range(300.0)
+			if target2:
+				var is_pvp2: bool = target2.is_in_group("player")
+				var is_boss2: bool = target2 is ShadowEnemy and target2.scale.x > 2.0
+				var base2: int = 30 + level * 5 + attack_damage
+				var res3: Array = Bonuses.calc_damage(base2, get_all_bonuses(), is_pvp2, is_boss2, _rng)
+				var dmg2: int = int(res3[0])
+				if is_pvp2:
+					dmg2 = int(round(float(dmg2) * PVP_DAMAGE_MULT))
+				target2.take_damage(dmg2, self)
+				total_damage_dealt += dmg2
+		"heiler":
+			# Heil-Kreis: heilt 5 s lang (+20 HP/s)
+			_heal_timer = 5.0
+	return true
+
+## Nächstes angreifbares Ziel in Reichweite (für Schatten-Feuer)
+func _nearest_attackable_in_range(max_dist: float) -> Node2D:
+	var best: Node2D = null
+	var best_dist := max_dist
+	for node in get_tree().get_nodes_in_group("attackable"):
+		if is_instance_valid(node):
+			var d: float = global_position.distance_to(node.global_position)
+			if d < best_dist:
+				best_dist = d
+				best = node
+	return best
+
+## Mount setzen (Reiter-Quest Belohnung): +30% Tempo + Wolf-Sprite hinter dem Spieler
+func set_mount(value: bool) -> void:
+	has_mount = value
+	if value and _mount_sprite == null:
+		_mount_sprite = Sprite2D.new()
+		_mount_sprite.texture = load("res://assets/sprites/wolf.png")
+		_mount_sprite.scale = Vector2(0.7, 0.7)
+		_mount_sprite.position = Vector2(-40, 20)
+		_mount_sprite.z_index = -1
+		add_child(_mount_sprite)
+	_save_mount()
+
+func _save_mount() -> void:
+	var file := FileAccess.open("user://mount.json", FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify({"has_mount": has_mount}))
+		file.close()
+
+func _load_mount() -> void:
+	if FileAccess.file_exists("user://mount.json"):
+		var file := FileAccess.open("user://mount.json", FileAccess.READ)
+		if file:
+			var parsed = JSON.parse_string(file.get_as_text())
+			file.close()
+			if parsed is Dictionary and bool(parsed.get("has_mount", false)):
+				set_mount(true)
+
 func _physics_process(delta: float) -> void:
-	# Skill-Timer runterzählen (Schild, Tempo, Cooldown)
+	# Skill-Timer runterzählen (Schild, Tempo, Cooldown, Skill 2, Heil-Kreis)
 	if _skill_timer > 0.0:
 		_skill_timer -= delta
+	if _skill2_timer > 0.0:
+		_skill2_timer -= delta
 	if _shield_timer > 0.0:
 		_shield_timer -= delta
 	if _haste_timer > 0.0:
 		_haste_timer -= delta
+	if _heal_timer > 0.0:
+		_heal_timer -= delta
+		hp = mini(max_hp, hp + int(20.0 * delta))
+		hp_changed.emit(hp, max_hp)
 	# --- Bewegung: Tastatur hat Vorrang, sonst Joystick ---
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if input_dir.length() < 0.1:
 		input_dir = _joystick_dir
-	velocity = input_dir * speed
+	# Mount: +30% Tempo
+	var move_speed: float = speed * (MOUNT_SPEED_MULT if has_mount else 1.0)
+	velocity = input_dir * move_speed
 	if input_dir.length() > 0.1:
 		_facing = input_dir.normalized()
 		# Sprite spiegeln, wenn nach links gelaufen wird
@@ -231,6 +351,7 @@ func try_attack() -> void:
 		var dmg: int = result[0]
 		var is_crit: bool = result[1]
 		target.take_damage(dmg, self)
+		total_damage_dealt += dmg
 		if is_crit:
 			# Krit-Treffer: goldene Schadenszahl (über Main, falls vorhanden)
 			if main and main.has_method("show_crit"):
@@ -302,12 +423,19 @@ func item_count(item_id: String) -> int:
 	return int(inventory.get(item_id, 0))
 
 func use_potion() -> bool:
-	if item_count("potion") <= 0:
+	# Starker Heiltrank (+60 HP) zuerst, sonst normaler Heiltrank (+30 HP)
+	var strong: int = item_count("strong_potion")
+	var normal: int = item_count("potion")
+	if strong <= 0 and normal <= 0:
 		return false
 	if hp >= max_hp:
 		return false
-	inventory["potion"] = item_count("potion") - 1
-	hp = mini(max_hp, hp + 30)
+	if strong > 0:
+		inventory["strong_potion"] = strong - 1
+		hp = mini(max_hp, hp + 60)
+	else:
+		inventory["potion"] = normal - 1
+		hp = mini(max_hp, hp + 30)
 	hp_changed.emit(hp, max_hp)
 	inventory_changed.emit(inventory)
 	return true

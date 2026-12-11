@@ -9,6 +9,9 @@ const ITEM_NAMES := {
 	"potion": "Heiltrank",
 	"ore": "Schatten-Erz",
 	"heart": "Schatten-Herz",
+	"strong_potion": "Starker Heiltrank",
+	"stone": "Schutz-Stein",
+	"shop_key": "Schlüssel zum Item-Shop",
 }
 
 var item_id := "shard"

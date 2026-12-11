@@ -165,6 +165,18 @@ offset_bottom = -196.0
 theme_override_font_sizes/font_size = 20
 text = "SKILL"
 
+[node name="Skill2Button" type="Button" parent="UI"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -184.0
+offset_top = -312.0
+offset_right = -24.0
+offset_bottom = -256.0
+theme_override_font_sizes/font_size = 20
+text = "SPEZIAL"
+
 [node name="ClassPanel" type="Panel" parent="UI"]
 theme_override_styles/panel = SubResource("StyleBoxFlat_inv_panel")
 anchor_left = 0.5
@@ -293,6 +305,19 @@ theme_override_colors/font_color = Color(0.85, 0.5, 1, 1)
 theme_override_font_sizes/font_size = 20
 text = "Schatten-Herz: 0 (Quest-Item)"
 
+[node name="StrongPotionLabel" type="Label" parent="UI/InventoryPanel/VBox"]
+theme_override_font_sizes/font_size = 20
+text = "Starker Heiltrank: 0"
+
+[node name="StoneLabel" type="Label" parent="UI/InventoryPanel/VBox"]
+theme_override_font_sizes/font_size = 20
+text = "Schutz-Stein: 0"
+
+[node name="KeyLabel" type="Label" parent="UI/InventoryPanel/VBox"]
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 20
+text = "Schlüssel (Item-Shop): 0"
+
 [node name="CloseButton" type="Button" parent="UI/InventoryPanel/VBox"]
 theme_override_font_sizes/font_size = 20
 text = "Schliessen"
@@ -387,6 +412,113 @@ size_flags_vertical = 3
 theme_override_constants/separation = 6
 
 [node name="CloseButton" type="Button" parent="UI/QuestPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
+theme_override_font_sizes/font_size = 18
+text = "Schliessen"
+
+[node name="WorkbenchButton" type="Button" parent="UI"]
+offset_left = 16.0
+offset_top = 364.0
+offset_right = 176.0
+offset_bottom = 412.0
+theme_override_font_sizes/font_size = 20
+text = "WERKBANK"
+
+[node name="WorkbenchPanel" type="Panel" parent="UI"]
+visible = false
+theme_override_styles/panel = SubResource("StyleBoxFlat_inv_panel")
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -220.0
+offset_right = 260.0
+offset_bottom = 220.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/WorkbenchPanel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = -14.0
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="UI/WorkbenchPanel/VBox"]
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 24
+text = "Werkbank & Alchemie"
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="UI/WorkbenchPanel/VBox"]
+theme_override_font_sizes/font_size = 16
+text = "Schmieden: Waffen & Steine. Alchemie: Tränke brauen. Material: Splitter & Erz."
+autowrap_mode = 2
+
+[node name="RecipeList" type="VBoxContainer" parent="UI/WorkbenchPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="CloseButton" type="Button" parent="UI/WorkbenchPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
+theme_override_font_sizes/font_size = 18
+text = "Schliessen"
+
+[node name="ItemShopButton" type="Button" parent="UI"]
+offset_left = 16.0
+offset_top = 420.0
+offset_right = 176.0
+offset_bottom = 468.0
+theme_override_font_sizes/font_size = 20
+text = "ITEM-SHOP"
+
+[node name="ItemShopPanel" type="Panel" parent="UI"]
+visible = false
+theme_override_styles/panel = SubResource("StyleBoxFlat_inv_panel")
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -220.0
+offset_right = 260.0
+offset_bottom = 220.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/ItemShopPanel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = -14.0
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="UI/ItemShopPanel/VBox"]
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 24
+text = "Item-Shop (Echtgeld)"
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="UI/ItemShopPanel/VBox"]
+theme_override_font_sizes/font_size = 16
+text = "Echtgeld-Items (bald kaufbar). Mit einem Schlüssel aus der Hauptstory wählst du 1 Item gratis!"
+autowrap_mode = 2
+
+[node name="ShopKeyLabel" type="Label" parent="UI/ItemShopPanel/VBox"]
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+text = "Schlüssel: 0"
+
+[node name="ItemList" type="VBoxContainer" parent="UI/ItemShopPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="CloseButton" type="Button" parent="UI/ItemShopPanel/VBox"]
 custom_minimum_size = Vector2(0, 40)
 theme_override_font_sizes/font_size = 18
 text = "Schliessen"

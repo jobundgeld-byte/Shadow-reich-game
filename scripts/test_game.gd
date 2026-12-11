@@ -23,6 +23,8 @@ func _run() -> void:
 	GameClasses.clear()
 	Achievements.clear_all()
 	Ideas.clear_all()
+	# Mount zurücksetzen (sonst startet der Test mit Mount aus dem Vortest)
+	DirAccess.remove_absolute("user://mount.json")
 	var main_scene: PackedScene = load("res://scenes/main.tscn")
 	var main_node: Node = main_scene.instantiate()
 	root.add_child(main_node)
@@ -32,6 +34,8 @@ func _run() -> void:
 
 	var player: ShadowPlayer = get_first_node_in_group("player") as ShadowPlayer
 	_check(player != null, "Spieler gespawnt")
+	# Quests zurücksetzen (Hauptstory + Nebenquests), damit der Test sauber startet
+	main_node._quests.clear_all()
 	_check(player.hp == 100, "Spieler HP = 100")
 	_check(player.level == 1, "Spieler Level = 1")
 
@@ -560,6 +564,111 @@ func _run() -> void:
 	_check(main_node._quest_panel != null, "Quests: Quest-Panel vorhanden")
 	main_node._toggle_quests()
 	_check(main_node._quest_panel.visible, "Quests: Quest-Panel öffnet sich")
+
+	# ===== WERKBANK & ALCHEMIE =====
+	_check(Crafting.RECIPES.has("potion"), "Werkbank: Heiltrank-Rezept definiert")
+	_check(Crafting.RECIPES.has("strong_potion"), "Werkbank: Starker-Heiltrank-Rezept definiert")
+	_check(Crafting.RECIPES.has("blade"), "Werkbank: Schatten-Klinge-Rezept definiert")
+	_check(Crafting.RECIPES.has("stone"), "Werkbank: Schutz-Stein-Rezept definiert")
+	# Heiltrank brauen: 3 Splitter -> 1 Heiltrank
+	player.inventory["shard"] = 3
+	player.inventory["potion"] = 0
+	_check(Crafting.can_craft(player.inventory, "potion"), "Werkbank: 3 Splitter reichen für Heiltrank")
+	main_node._craft("potion")
+	_check(player.item_count("potion") == 1, "Werkbank: Heiltrank hergestellt (1 in der Tasche)")
+	_check(player.item_count("shard") == 0, "Werkbank: 3 Splitter verbraucht")
+	# Starker Heiltrank: 2 Erz + 1 Splitter -> +60 HP Trank
+	player.inventory["ore"] = 2
+	player.inventory["shard"] = 1
+	main_node._craft("strong_potion")
+	_check(player.item_count("strong_potion") == 1, "Werkbank: Starker Heiltrank hergestellt")
+	# Starker Heiltrank heilt +60 HP (TRANK-Button nimmt ihn zuerst)
+	player.hp = 10
+	_check(player.use_potion(), "Werkbank: Starker Heiltrank benutzbar")
+	_check(player.hp == 70, "Werkbank: Starker Heiltrank heilt +60 HP (10 -> %d)" % player.hp)
+	# Schatten-Klinge schmieden: 5 Erz + 10 Splitter -> Waffe mit 2 Boni
+	player.inventory["ore"] = 5
+	player.inventory["shard"] = 10
+	main_node._craft("blade")
+	_check(player.equipment["weapon"]["name"] == "Schatten-Klinge", "Werkbank: Schatten-Klinge geschmiedet")
+	_check(player.equipment["weapon"]["bonuses"].size() == 2, "Werkbank: Schatten-Klinge hat 2 Boni")
+	# Werkbank-Panel öffnet sich
+	main_node._toggle_workbench()
+	_check(main_node._workbench_panel.visible, "Werkbank: Panel öffnet sich")
+
+	# ===== SPEZIAL-ATTACKEN (Skill 2, ab Level 5) =====
+	_check(GameClasses.get_def("krieger").has("skill2_name"), "Spezial: Krieger hat 2. Skill")
+	_check(GameClasses.get_def("krieger")["skill2_min_level"] == 5, "Spezial: 2. Skill ab Level 5")
+	# Unter Level 5 gesperrt
+	player.level = 1
+	_check(not player.skill2_ready(), "Spezial: Unter Level 5 gesperrt")
+	# Ab Level 5: Magier Schatten-Feuer trifft Ziel (300 px)
+	player.level = 5
+	main_node._apply_class("magier")
+	var slime3 = main_node.get_tree().get_first_node_in_group("attackable")
+	if slime3 and slime3 is ShadowEnemy:
+		player.position = slime3.global_position + Vector2(50, 0)
+		var s3_hp: int = slime3.hp
+		_check(player.use_skill2(), "Spezial: Magier Schatten-Feuer auslösbar (Level 5)")
+		_check(slime3.hp < s3_hp, "Spezial: Schatten-Feuer trifft Gegner (HP %d -> %d)" % [s3_hp, slime3.hp])
+		_check(not player.use_skill2(), "Spezial: Cooldown blockt zweiten Spezial-Skill")
+	# Krieger Schatten-Schlag (AoE)
+	player.level = 5
+	main_node._apply_class("krieger")
+	_check(player.use_skill2(), "Spezial: Krieger Schatten-Schlag auslösbar")
+	# Heiler Heil-Kreis (heilt über Zeit)
+	main_node._apply_class("heiler")
+	player.hp = 10
+	_check(player.use_skill2(), "Spezial: Heiler Heil-Kreis auslösbar")
+	_check(player._heal_timer > 0.0, "Spezial: Heil-Kreis-Timer läuft")
+
+	# ===== MOUNT (Reiter-Quest, ab Level 20) =====
+	_check(not player.has_mount, "Mount: Am Anfang kein Mount")
+	player.set_mount(true)
+	_check(player.has_mount, "Mount: Schatten-Wolf erhalten")
+	_check(player._mount_sprite != null, "Mount: Wolf-Sprite hinter dem Spieler")
+	# Mount-Quest: Story 5 braucht Level 20 + Story 4
+	_check(Quests.DEFS["story5"]["min_level"] == 20, "Mount: Reiter-Quest ab Level 20")
+	_check(Quests.DEFS["story5"]["reward_item"] == "mount", "Mount: Story 5 belohnt mit Mount")
+
+	# ===== HAUPTSTORY (Lvl 1–99) =====
+	_check(Quests.DEFS.has("story1") and Quests.DEFS.has("story10"), "Story: 10 Hauptstory-Quests definiert")
+	_check(Quests.DEFS["story10"]["min_level"] == 90, "Story: Finale ab Level 90")
+	_check(Quests.DEFS["story10"]["reward_item"] == "shop_key", "Story: Finale belohnt mit Schlüssel zum Item-Shop")
+	_check(Quests.DEFS["story10"]["reward_coins"] == 500, "Story: Finale gibt +500 Münzen")
+	# Story-Kette: story2 braucht story1
+	_check(Quests.DEFS["story2"]["needs"] == "story1", "Story: Kette story2 braucht story1")
+	# Level-Sperre: story10 erst ab Level 90 freigeschaltet
+	main_node._quests.clear_all()
+	player.level = 1
+	_check(not main_node._quests.is_unlocked("story10", player.level), "Story: Finale gesperrt unter Level 90")
+
+	# ===== NEBENQUESTS (kategorisiert) =====
+	_check(Quests.DEFS["side_weapon1"]["category"] == "Waffen", "Nebenquests: Waffen-Kategorie")
+	_check(Quests.DEFS["side_armor1"]["category"] == "Rüstung", "Nebenquests: Rüstungs-Kategorie")
+	_check(Quests.DEFS["side_improve1"]["category"] == "Verbessern", "Nebenquests: Verbessern-Kategorie")
+	_check(Quests.DEFS["side_skill1"]["category"] == "Fähigkeiten", "Nebenquests: Fähigkeiten-Kategorie")
+	# Nebenquest: Schmieden (craft) — 1x herstellen = fertig
+	main_node._quests.clear_all()
+	main_node._quests.record("craft", 1)
+	_check(main_node._quests.is_done("side_weapon1"), "Nebenquests: Schmieden-Quest fertig nach 1x Herstellen")
+	# Nebenquest: Skill benutzen (20x)
+	main_node._quests.record("skill_use", 20)
+	_check(main_node._quests.is_done("side_skill1"), "Nebenquests: Skill-Meister fertig nach 20x Skill")
+
+	# ===== ITEM-SHOP (Echtgeld) + SCHLÜSSEL =====
+	_check(main_node.ITEMSHOP_ITEMS.size() >= 5, "Item-Shop: Mindestens 5 Echtgeld-Items im Katalog")
+	# Schlüssel einlösen: 1 Schlüssel -> 1 Item gratis (1000 Münzen)
+	player.inventory["shop_key"] = 1
+	var coins_is: int = player.coins
+	var coin_b3: int = Bonuses.total(player.get_all_bonuses(), "coins")
+	var expected_is: int = int(round(1000.0 * (1.0 + float(coin_b3) / 100.0)))
+	main_node._redeem_with_key({"id": "coins_small", "name": "1000 Schatten-Münzen", "price": "1,99 €", "desc": "", "reward_coins": 1000, "reward_item": ""})
+	_check(player.item_count("shop_key") == 0, "Item-Shop: Schlüssel nach Einlösen verbraucht")
+	_check(player.coins == coins_is + expected_is, "Item-Shop: 1000 Münzen gratis mit Schlüssel (+%d)" % expected_is)
+	# Item-Shop-Panel öffnet sich
+	main_node._toggle_itemshop()
+	_check(main_node._itemshop_panel.visible, "Item-Shop: Panel öffnet sich")
 
 	# --- Ergebnis ---
 	if _failures.is_empty():
