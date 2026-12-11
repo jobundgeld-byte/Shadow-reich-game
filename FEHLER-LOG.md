@@ -67,8 +67,14 @@ Jeder Fehler + Warum + Wie gefixt + Was gelernt. Ein Fehler darf nur 1x passiere
 - **Fix:** Variable umbenannt zu `_buy_duel_potion_btn`. Ebenso: `var main` war zweimal in try_attack deklariert — zweites entfernt (die erste Variable wiederverwenden).
 - **Gelernt:** In GDScript darf ein Name pro Scope nur einmal vorkommen — auch nicht einmal als Variable und einmal als Funktion. Button-Variablen immer mit `_btn`-Suffix benennen, wenn eine gleichnamige Funktion existiert.
 
-## 2026-12-11 — Gegner-Spieler nicht im Baum = nicht in Gruppe "player" (Tod + Respawn verfälscht Test)
-- **Fehler:** Test "Duell-Abwehr -15% auf 100 Schaden" schlug fehl: HP 100 -> 40 statt 15.
-- **Warum:** Der Test-Gegner (`ShadowPlayer.new()`) wurde NICHT in den Szenenbaum gehängt, also lief `_ready()` nie und `add_to_group("player")` wurde nie aufgerufen. Duell-Abwehr griff nicht (Angreifer nicht in Gruppe "player"), der Spieler nahm 100 Schaden, starb (HP 0) und respawnte sofort mit halber HP (40 = 80/2). Der Test sah nur "HP 40" und wirkte wie ein falscher Schaden.
-- **Fix:** Test-Gegner mit `main_node.add_child(other)` in den Baum hängen, damit `_ready()` läuft und die Gruppe gesetzt wird. Danach HP 15 wie erwartet, alle 162 Tests grün.
-- **Gelernt:** Ein Node ohne Baum hat keine Gruppen (`_ready` läuft nicht). Für Tests mit Gruppen-Checks (PvP, Duell-Abwehr) den Node immer in den Baum hängen. Und: Ein "falscher" HP-Wert kann auch ein Respawn nach Tod sein — erst prüfen, ob der Spieler gestorben ist.
+## 2026-12-11 — Klassenwechsel setzt Skill-2-Cooldown nicht zurück (echter Spielfehler)
+- **Fehler:** Test "Spezial: Krieger Schatten-Schlag auslösbar" schlug fehl, obwohl Level 5 erreicht war. Der Skill 2 war blockiert.
+- **Warum:** `set_class()` setzte nur `_skill_timer = 0.0` zurück, aber NICHT `_skill2_timer`. Der Magier-Spezial-Skill (Cooldown 12 s) aus dem vorherigen Testabschnitt war noch aktiv, als die Klasse gewechselt wurde. Der Cooldown überlebte den Klassenwechsel.
+- **Fix:** In `set_class()` auch `_skill2_timer = 0.0` und `_heal_timer = 0.0` zurücksetzen. Danach alle 226 Tests grün.
+- **Gelernt:** Beim Klassenwechsel ALLE Skill-Timer zurücksetzen, nicht nur den ersten. Jeder neue Timer, der dazukommt, muss in set_class() zurückgesetzt werden — sonst bleibt ein Skill nach Klassenwechsel blockiert.
+
+## 2026-12-11 — Mount aus Vortest blieb gespeichert (user://mount.json)
+- **Fehler:** Test "Mount: Am Anfang kein Mount" schlug fehl — der Spieler hatte schon einen Mount, obwohl der Test gerade erst startete.
+- **Warum:** `set_mount(true)` speichert in user://mount.json. Der Test löscht Klasse/Erfolge/Ideen/Quests am Start, aber NICHT die Mount-Datei. Der Vortest hatte den Mount gesetzt, also lud `_load_mount()` ihn im neuen Test wieder.
+- **Fix:** Test löscht jetzt `user://mount.json` am Start (`DirAccess.remove_absolute`). Danach alle 226 Tests grün.
+- **Gelernt:** Jede neue persistente Datei (mount.json, equipment.json, quests.json) muss im Test-Setup gelöscht/zurückgesetzt werden, sonst verfälscht der Vortest den neuen Test. Beim Hinzufügen einer neuen Speicherdatei sofort den Test-Reset ergänzen.

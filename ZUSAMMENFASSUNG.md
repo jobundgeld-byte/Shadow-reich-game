@@ -1,6 +1,6 @@
 # Shadow-Reich: Brudis Welt — Zusammenfassung (Stand: 11.12.2026)
 
-**Version:** 1.3 (Quests) — **183 von 183 Tests bestanden**
+**Version:** 1.4 (Alles) — **226 von 226 Tests bestanden**
 **Engine:** Godot 4.3 (kostenlos) — **GitHub:** https://github.com/jobundgeld-byte/Shadow-reich-game
 **Rechtssicher:** Alles eigene Namen/Designs, kein Metin2-Copy. Hinweis im Spiel: „Eigenständiges Spiel. Nicht verbunden mit, nicht gesponsert von, nicht genehmigt von WEBZEN oder Gameforge."
 
@@ -55,19 +55,37 @@ Ausrüstung hat 3 Slots: **Waffe, Rüstung, Amulett**. Jedes Item hat 1–2 zuf�
 
 Man baut sich verschiedene Sets: eins zum Farmen (Monster-Bonus), eins fürs PvP (Duell-Bonus + Duell-Abwehr).
 
-## 5. Quests (Haupt + Tages)
+## 5. Quests (Haupt + Tages + Story + Nebenquests)
 
-**Haupt-Questreihe (nacheinander):**
-1. **Das erste Herz** — 1 Schatten-Herz sammeln → +50 Münzen
-2. **Herz-Jäger** — 3 Schatten-Herzen sammeln → +200 Münzen + **Herz-Amulett** (Duell-Bonus +15%, +20 Max-HP)
-3. **Arena-Kämpfer** — 5 Rivalen besiegen → +100 Münzen
+**Hauptstory „Der Schatten-König" (Lvl 1–99, nacheinander):**
+1. Die Dunkelheit erwacht (5 Schleime) → +20 Münzen
+2. Der erste Kristall (3 Kristalle) → +50 Münzen
+3. Die Wölfe des Waldes (10 Wölfe) → +80 Münzen
+4. Die Höhle ruft (Tiefe 5) → +100 Münzen
+5. Der Schatten-Wolf (3 Rivalen, ab Lvl 20) → +100 Münzen + **Mount Schatten-Wolf (+30% Tempo)**
+6. Der Schatten-Riese (Boss 1x) → +150 Münzen
+7. Herz-Sammler (5 Herzen) → +200 Münzen
+8. Arena-Champion (20 Rivalen) → +250 Münzen
+9. Die tiefe Höhle (Tiefe 50) → +300 Münzen
+10. **FINALE: Der Schatten-König (10 Herzen, ab Lvl 90) → +500 Münzen + SCHLÜSSEL zum Item-Shop (1 Echtgeld-Item gratis)**
+
+**Haupt-Questreihe (Herz):**
+- Das erste Herz (1 Herz) → +50 Münzen
+- Herz-Jäger (3 Herzen) → +200 Münzen + **Herz-Amulett** (Duell-Bonus +15%, +20 Max-HP)
+- Arena-Kämpfer (5 Rivalen) → +100 Münzen
 
 **Tagesquests (jeden Tag neu):**
 - Kristall-Zerstörer (3 Kristalle) → +30 Münzen
 - Rivalen-Jäger (5 Rivalen) → +40 Münzen
 - Splitter-Sammler (10 Splitter) → +25 Münzen
 
-QUESTS-Button oben links, Fortschritt (x/y), „Abholen"-Button bei fertiger Quest.
+**Nebenquests (kategorisiert):**
+- **Waffen:** Schmiede dein Schwert (1x herstellen) → +30 | Scharfe Klinge (5000 Schaden) → +50
+- **Rüstung:** Gut gerüstet (Rüstung kaufen) → +30 | Eisenhaut (Level 10) → +50
+- **Verbessern:** Bonus-Jäger (3x neu würfeln) → +40 | Perfekte Boni (20 Erz sammeln) → +60
+- **Fähigkeiten:** Skill-Meister (20x Skill) → +30 | Spezialist (Level 5) → +50
+
+QUESTS-Button oben links, Fortschritt (x/y), Kategorie in [Klammern], „Abholen"-Button bei fertiger Quest.
 
 ## 6. Shop & Handel
 
@@ -82,22 +100,28 @@ Kristall-Zerstörer (10 Kristalle), Wolf-Jäger (50 Wölfe), Schleim-Jäger (25 
 ## 8. Weitere Systeme
 
 - **Level 1–99:** 100 EXP + 50 pro Level, +15 Max-HP, +3 Schaden pro Level-Up.
-- **Inventar (TASCHE):** Splitter, Trank (+30 HP), Erz, Herz. TRANK-Button heilt.
+- **Spezial-Attacken (SPEZIAL-Button, ab Level 5):** Krieger Schatten-Schlag (AoE), Klinge Doppel-Klinge (2x Schaden), Magier Schatten-Feuer (Fern, groß), Heiler Heil-Kreis (+20 HP/s für 5 s).
+- **Werkbank & Alchemie (WERKBANK-Button):** Heiltrank (3 Splitter), Starker Heiltrank (2 Erz + 1 Splitter, +60 HP), Schutz-Stein (3 Erz), Schatten-Klinge (5 Erz + 10 Splitter, Waffe mit 2 Boni).
+- **Mount:** Schatten-Wolf ab Level 20 (Reiter-Quest) — +30% Tempo, Wolf läuft hinter dir her.
+- **Item-Shop (Echtgeld, ITEM-SHOP-Button):** Starter-Paket 0,99 € (500 Münzen), 1000 Münzen 1,99 €, 3000 Münzen 4,99 €, Schutz-Stein 2,99 €, Mini-Shadow Pet 4,99 €. Mit dem Schlüssel aus dem Hauptstory-Finale wählst du 1 Item gratis.
+- **Inventar (TASCHE):** Splitter, Trank (+30 HP), Starker Trank (+60 HP), Erz, Herz, Schutz-Stein, Schlüssel. TRANK-Button heilt (starken zuerst).
 - **Welt-Chat (CHAT-Button):** Log, Eingabe, Senden, /hilfe, System-Nachrichten (Willkommen, Level-Up, Kristall, Quest fertig). Titel vor dem Namen.
 - **Ideen-Formular (💬-Button):** Titel, Beschreibung, Kategorie (Neuer Boss / Waffe / Map / Bug / Sonstiges), speichert in ideas.json.
 - **Minimap (oben rechts):** Spieler gold, Kristall violett, Gegner rot.
 - **Schadenszahlen:** Schwebende „-12" über getroffenen Gegnern, blendet nach 0,8 s aus. Krit = Toast.
-- **Steuerung:** Joystick links, ANGRIFF + SKILL + AUTO + TASCHE + TRANK rechts, Auto-Angriff an/aus.
+- **Steuerung:** Joystick links, ANGRIFF + SKILL + SPEZIAL + AUTO + TASCHE + TRANK rechts, Auto-Angriff an/aus.
 - **Währung:** Schatten-Münzen (In-Game). Kein Echtgeld, keine Lootboxen.
 
 ## 9. Was NOCH NICHT drin ist (nächste Schritte)
 
 - **Kristall-Wald als eigene Map** (ist jetzt noch ein Gebiet im Dorf, keine eigene Map).
-- **Gilden-System** (vorgeschlagen, noch keine Antwort von dir): Gilde erstellen/beitreten, Gilden-Chat, Gilden-Level, Gilden-Turnier jeden Sonntag.
+- **Gilden-System:** Gilde erstellen/beitreten, Gilden-Chat, Gilden-Level, Gilden-Turnier jeden Sonntag.
+- **Mini-Shadow Pet** (als Begleiter, der mitkämpft — Shadow, dein Kater).
+- **Upgrade +1 bis +9** (Waffen/Rüstung aufwerten, mit Risiko + Schutz-Stein).
 - **Echter Multiplayer-Server** (andere echte Spieler, Chat, Handel, PvP, Gildenkriege) — kostet ca. 5–20 €/Monat, nur mit deinem Ja.
 - **Android-APK** (Spiel auf dem Handy installieren) — ca. 1–2 Stunden, nur mit deinem Ja.
-- **Echtgeld-Shop** (In-App-Käufe) — nur wenn alles läuft + dein Ja.
+- **Echtgeld-Shop (Kauf)** — Katalog ist da, echter Kauf erst wenn alles läuft + dein Ja.
 
 ---
 
-**Gesamt:** 183/183 Tests bestanden. Alle Features getestet, auf GitHub + Google Drive gesichert.
+**Gesamt:** 226/226 Tests bestanden. Alle Features getestet, auf GitHub + Google Drive gesichert.
