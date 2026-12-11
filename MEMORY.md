@@ -39,6 +39,10 @@ Rechtshinweis im Spiel + Store: "Eigenständiges Spiel. Nicht verbunden mit, nic
 - Neue Sprites: wolf.png, shard.png, potion.png, ore.png (alle neu gezeichnet).
 - Selbst-Check: 26/26 Tests bestanden (14 aus Schritt 1 + 12 neu: Wolf da/stärker/stirbt, Drop eingesammelt, Trank heilt +30 und wird verbraucht, Inventar zählt). Main-Szene lief 600 Frames ohne Fehler.
 - Balance (Schritt 2): Wolf HP 55, Schaden 10, Speed 110, EXP 22. Heiltrank +30 HP. Kristall-Wald = Farmgebiet für Wölfe.
+### Minimap (Benny: Ja, 2026-12-11) — FERTIG + GETESTET
+- Minimap oben rechts (200x150), Hintergrund aus Dorf-Boden + dunklem Wald. Punkte: Spieler (gold), Schatten-Kristall (violett, nur wenn nicht zerschlagen), Gegner (rot). Neue Dateien: scripts/minimap.gd, assets/sprites/minimap_bg.png.
+- Selbst-Check: 30/30 Tests bestanden (14 Schritt 1 + 12 Schritt 2 + 4 Minimap: vorhanden, Spieler-Punkt (80,75), Kristall-Punkt (178,75), Größe 200x150).
+- GitHub: Repo "Shadow-reich-game" erstellt von Benny am 2026-12-11: https://github.com/jobundgeld-byte/Shadow-reich-game (Public, Owner jobundgeld-byte, Branch master). Erster Push am 2026-12-11 (Commit 4a90ff5, Minimap). `gh` CLI ist eingeloggt als jobundgeld-byte (Token mit repo-Scope, `gh auth setup-git` eingerichtet) — weitere Pushes gehen ohne Bennys Zutun.
 - Nächster Schritt: Ideen-Formular (💬-Button) + Shop-Test (Schritt 3) — dann Version 1.0.
 
 ## Gelerntes Wissen

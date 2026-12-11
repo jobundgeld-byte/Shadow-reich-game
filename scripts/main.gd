@@ -167,6 +167,11 @@ func spawn_drop(item_id: String, pos: Vector2) -> void:
 	add_child(item)
 	item.setup(item_id)
 
+func spawn_damage_number(amount: int, pos: Vector2) -> void:
+	var dmg := DamageNumber.new()
+	add_child(dmg)
+	dmg.setup(amount, pos)
+
 func _setup_camera() -> void:
 	var cam := Camera2D.new()
 	cam.position_smoothing_enabled = true

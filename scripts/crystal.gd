@@ -35,6 +35,10 @@ func take_damage(amount: int, from_node) -> void:
 	hp -= amount
 	sprite.modulate = Color(2.0, 1.6, 2.0)
 	_flash_timer = 0.12
+	# Schadenszahl über dem Kristall anzeigen
+	var main = get_tree().current_scene
+	if main and main.has_method("spawn_damage_number"):
+		main.spawn_damage_number(amount, global_position)
 	# Kristall wackelt beim Treffer
 	sprite.rotation = randf_range(-0.08, 0.08)
 	if hp <= 0:

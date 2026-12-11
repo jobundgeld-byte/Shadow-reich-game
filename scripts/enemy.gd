@@ -62,6 +62,10 @@ func take_damage(amount: int, from_node) -> void:
 	hp -= amount
 	sprite.modulate = Color(2.0, 0.7, 0.7)
 	_flash_timer = 0.12
+	# Schadenszahl über dem Gegner anzeigen
+	var main = get_tree().current_scene
+	if main and main.has_method("spawn_damage_number"):
+		main.spawn_damage_number(amount, global_position)
 	if hp <= 0:
 		_die(from_node)
 

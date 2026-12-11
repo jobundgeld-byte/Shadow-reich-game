@@ -146,6 +146,27 @@ func _run() -> void:
 		# Minimap-Größe 200x150
 		_check(minimap.size.x == 200.0 and minimap.size.y == 150.0, "Minimap-Größe 200x150")
 
+	# ===== SCHADENSZAHLEN (Benny: Ja, gute Idee) =====
+	# Direkt spawnen + prüfen, dass die Zahl da ist und sich selbst löscht
+	main_node.spawn_damage_number(12, Vector2(700, 600))
+	await process_frame
+	var dmg_found := false
+	for child in main_node.get_children():
+		if child is DamageNumber:
+			dmg_found = true
+			_check(child.text == "-12", "Schadenszahl zeigt '-12' (Text: %s)" % child.text)
+			break
+	_check(dmg_found, "Schadenszahl gespawnt")
+	# 1 Sekunde warten -> Zahl muss sich selbst gelöscht haben
+	for i in range(70):
+		await physics_frame
+	var dmg_gone := true
+	for child in main_node.get_children():
+		if child is DamageNumber:
+			dmg_gone = false
+			break
+	_check(dmg_gone, "Schadenszahl löscht sich selbst nach 0,8 s")
+
 	# --- Ergebnis ---
 	if _failures.is_empty():
 		print("=== ALLE TESTS BESTANDEN ===")
