@@ -151,6 +151,20 @@ var _tournament_rivals := 0
 @onready var _guild_chat_send: Button = $UI/GuildPanel/VBox/ChatRow/GuildChatSend
 @onready var _leave_guild_button: Button = $UI/GuildPanel/VBox/LeaveGuildButton
 @onready var _guild_close: Button = $UI/GuildPanel/VBox/CloseButton
+# Administrator (nur Benny)
+var _admin := Admin.new()
+@onready var _admin_button: Button = $UI/AdminButton
+@onready var _admin_panel: Panel = $UI/AdminPanel
+@onready var _admin_name_input: LineEdit = $UI/AdminPanel/VBox/LoginRow/AdminNameInput
+@onready var _admin_code_input: LineEdit = $UI/AdminPanel/VBox/LoginRow/AdminCodeInput
+@onready var _admin_login_button: Button = $UI/AdminPanel/VBox/LoginRow/AdminLoginButton
+@onready var _admin_status: Label = $UI/AdminPanel/VBox/AdminStatusLabel
+@onready var _admin_chat_label: Label = $UI/AdminPanel/VBox/AdminChatLabel
+@onready var _admin_chat_input: LineEdit = $UI/AdminPanel/VBox/AdminChatRow/AdminChatInput
+@onready var _admin_chat_send: Button = $UI/AdminPanel/VBox/AdminChatRow/AdminChatSend
+@onready var _admin_item_list: VBoxContainer = $UI/AdminPanel/VBox/AdminItemList
+@onready var _admin_logout_button: Button = $UI/AdminPanel/VBox/AdminLogoutButton
+@onready var _admin_close: Button = $UI/AdminPanel/VBox/CloseButton
 
 # Item-Shop (Echtgeld-Katalog): id, name, preis, belohnung {type, amount/item}
 const ITEMSHOP_ITEMS := [
@@ -238,6 +252,7 @@ func _toggle_equipment() -> void:
 	_quest_panel.visible = false
 	_workbench_panel.visible = false
 	_itemshop_panel.visible = false
+	_admin_panel.visible = false
 	_ideas_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
@@ -707,6 +722,7 @@ func _toggle_trade() -> void:
 	_chat_panel.visible = false
 	_ach_panel.visible = false
 	_equip_panel.visible = false
+	_admin_panel.visible = false
 	if _trade_panel.visible:
 		_update_trade_labels()
 
@@ -754,6 +770,7 @@ func _toggle_quests() -> void:
 	_workbench_panel.visible = false
 	_itemshop_panel.visible = false
 	_guild_panel.visible = false
+	_admin_panel.visible = false
 	if _quest_panel.visible:
 		_refresh_quests()
 
@@ -863,6 +880,7 @@ func _toggle_workbench() -> void:
 	_quest_panel.visible = false
 	_itemshop_panel.visible = false
 	_guild_panel.visible = false
+	_admin_panel.visible = false
 	if _workbench_panel.visible:
 		_refresh_workbench()
 
@@ -924,6 +942,7 @@ func _toggle_itemshop() -> void:
 	_quest_panel.visible = false
 	_workbench_panel.visible = false
 	_guild_panel.visible = false
+	_admin_panel.visible = false
 	if _itemshop_panel.visible:
 		_refresh_itemshop()
 
@@ -980,6 +999,7 @@ func _toggle_guild() -> void:
 	_quest_panel.visible = false
 	_workbench_panel.visible = false
 	_itemshop_panel.visible = false
+	_admin_panel.visible = false
 	if _guild_panel.visible:
 		_refresh_guild()
 
@@ -1093,6 +1113,125 @@ func _guild_npc_message() -> void:
 	if not _guilds.has_guild():
 		return
 	_guilds.npc_message()
+
+# ===== ADMINISTRATOR (nur Benny) =====
+func _toggle_admin() -> void:
+	_admin_panel.visible = not _admin_panel.visible
+	_ideas_panel.visible = false
+	_shop_panel.visible = false
+	_inventory_panel.visible = false
+	_chat_panel.visible = false
+	_ach_panel.visible = false
+	_equip_panel.visible = false
+	_trade_panel.visible = false
+	_quest_panel.visible = false
+	_workbench_panel.visible = false
+	_itemshop_panel.visible = false
+	_guild_panel.visible = false
+	if _admin_panel.visible:
+		_refresh_admin()
+
+func _refresh_admin() -> void:
+	# Login-Bereich: nur anzeigen, wenn nicht eingeloggt
+	_admin_name_input.visible = not _admin.is_admin
+	_admin_code_input.visible = not _admin.is_admin
+	_admin_login_button.visible = not _admin.is_admin
+	_admin_logout_button.visible = _admin.is_admin
+	if _admin.is_admin:
+		_admin_status.text = "Eingeloggt als Administrator (Benny). Du hast alle Rechte!"
+		_admin_status.add_theme_color_override("font_color", Color(0.6, 0.9, 0.6))
+	else:
+		_admin_status.text = "Nicht eingeloggt. Nur für den Administrator (Benny)."
+		_admin_status.add_theme_color_override("font_color", Color(1, 1, 1))
+	# Admin-Chat (nur als Admin)
+	_admin_chat_input.visible = _admin.is_admin
+	_admin_chat_send.visible = _admin.is_admin
+	var msgs: Array = _admin.messages()
+	if msgs.is_empty():
+		_admin_chat_label.text = "(Noch keine Nachrichten. Schreib Brudi einen Bug oder eine Idee!)"
+	else:
+		var lines: Array[String] = []
+		for m in msgs.slice(maxi(0, msgs.size() - 6)):
+			lines.append("[%s] %s: %s" % [m.get("time", ""), m.get("from", ""), m.get("text", "")])
+		_admin_chat_label.text = "\n".join(lines)
+	# Admin-Inventar (nur als Admin): alle Items mit Geben-Button
+	for child in _admin_item_list.get_children():
+		child.queue_free()
+	if _admin.is_admin:
+		for item in Admin.ALL_ITEMS:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			var label := Label.new()
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.add_theme_font_size_override("font_size", 16)
+			label.text = item["name"]
+			row.add_child(label)
+			var btn := Button.new()
+			btn.text = "Geben"
+			btn.custom_minimum_size = Vector2(90, 36)
+			var it: Dictionary = item
+			btn.pressed.connect(func() -> void: _admin_give_item(it))
+			row.add_child(btn)
+			_admin_item_list.add_child(row)
+
+func _admin_login() -> void:
+	if _admin.login(_admin_name_input.text, _admin_code_input.text):
+		_show_toast("Willkommen, Administrator Benny!")
+		_admin_code_input.text = ""
+		_refresh_admin()
+	else:
+		_show_toast("Falscher Name oder Code!")
+
+func _admin_logout() -> void:
+	_admin.logout()
+	_show_toast("Ausgeloggt.")
+	_refresh_admin()
+
+## Nachricht an Brudi (Bug / Idee). Wird in user://admin_messages.json gespeichert.
+func _send_admin_message() -> void:
+	if not _admin.is_admin:
+		return
+	var text: String = _admin_chat_input.text.strip_edges()
+	if text == "":
+		return
+	_admin.send_message(text)
+	_admin_chat_input.text = ""
+	_show_toast("An Brudi geschickt! Er liest es und fixt/baut es.")
+	_refresh_admin()
+
+## Admin-Item geben (alle Items, die es gibt — einfach benutzen)
+func _admin_give_item(item: Dictionary) -> void:
+	if not _admin.is_admin:
+		return
+	var itype: String = item["type"]
+	var amount: int = int(item["amount"])
+	match itype:
+		"item":
+			player.add_item(item["id"], amount)
+			_show_toast("Admin: %dx %s gegeben!" % [amount, item["name"]])
+		"equipment":
+			var slot: String = item["slot"]
+			var bonuses: Array = []
+			var count := 2
+			if item["id"] == "weapon_sword":
+				count = 1
+			for i in count:
+				bonuses.append(Bonuses.random_bonus(_equip_rng, slot == "amulet"))
+			var eq_name: String = str(item["name"]).split(" (")[0]
+			player.equip(slot, {"name": eq_name, "bonuses": bonuses})
+			_show_toast("Admin: %s ausgerüstet!" % eq_name)
+		"coins":
+			player.add_coins(amount)
+			_show_toast("Admin: +%d Münzen!" % amount)
+		"mount":
+			player.set_mount(true)
+			_show_toast("Admin: Mount Schatten-Wolf erhalten!")
+		"level":
+			for i in amount:
+				player.gain_exp(player.exp_needed)
+			_show_toast("Admin: +%d Level! (Jetzt Level %d)" % [amount, player.level])
+	_refresh_admin()
 
 # ===== SCHATTEN-BOSS alle 30 Minuten =====
 func _spawn_boss() -> void:
@@ -1209,6 +1348,13 @@ func _connect_ui() -> void:
 	_tournament_button.pressed.connect(_check_tournament)
 	_guild_chat_send.pressed.connect(_send_guild_chat)
 	_guild_chat_input.text_submitted.connect(func(_text: String) -> void: _send_guild_chat())
+	# Administrator (nur Benny)
+	_admin_button.pressed.connect(_toggle_admin)
+	_admin_close.pressed.connect(_toggle_admin)
+	_admin_login_button.pressed.connect(_admin_login)
+	_admin_logout_button.pressed.connect(_admin_logout)
+	_admin_chat_send.pressed.connect(_send_admin_message)
+	_admin_chat_input.text_submitted.connect(func(_text: String) -> void: _send_admin_message())
 	# Erfolge: Münzen-Verdienst + Level verfolgen
 	_last_coins = player.coins
 	player.coins_changed.connect(func(c: int) -> void:
@@ -1228,6 +1374,7 @@ func _toggle_chat() -> void:
 	_quest_panel.visible = false
 	_workbench_panel.visible = false
 	_itemshop_panel.visible = false
+	_admin_panel.visible = false
 	_ideas_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
@@ -1245,6 +1392,7 @@ func _toggle_achievements() -> void:
 	_quest_panel.visible = false
 	_workbench_panel.visible = false
 	_itemshop_panel.visible = false
+	_admin_panel.visible = false
 	_ideas_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
@@ -1293,6 +1441,7 @@ func _toggle_ideas() -> void:
 	_quest_panel.visible = false
 	_workbench_panel.visible = false
 	_itemshop_panel.visible = false
+	_admin_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
 	_chat_panel.visible = false
@@ -1304,6 +1453,7 @@ func _toggle_shop() -> void:
 	_quest_panel.visible = false
 	_workbench_panel.visible = false
 	_itemshop_panel.visible = false
+	_admin_panel.visible = false
 	_ideas_panel.visible = false
 	_inventory_panel.visible = false
 	_chat_panel.visible = false
@@ -1346,6 +1496,7 @@ func _toggle_auto_attack() -> void:
 
 func _toggle_inventory() -> void:
 	_inventory_panel.visible = not _inventory_panel.visible
+	_admin_panel.visible = false
 	_update_inventory_labels()
 
 func _use_potion() -> void:

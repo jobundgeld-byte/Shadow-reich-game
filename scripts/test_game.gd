@@ -709,6 +709,47 @@ func _run() -> void:
 	main_node._leave_guild()
 	_check(not main_node._guilds.has_guild(), "Gilde: Nach Verlassen keine Gilde mehr")
 
+	# ===== ADMINISTRATOR (nur Benny) =====
+	# Admin zurücksetzen, dann falscher Login -> kein Admin
+	main_node._admin.clear_all()
+	_check(not main_node._admin.is_admin, "Admin: Am Anfang nicht eingeloggt")
+	_check(not main_node._admin.login("Fremder", "FALSCH"), "Admin: Falscher Name/Code wird abgelehnt")
+	_check(not main_node._admin.is_admin, "Admin: Nach falschem Login immer noch kein Admin")
+	# Richtiger Login: Benny + BRUDI
+	_check(main_node._admin.login("Benny", "BRUDI"), "Admin: Login Benny + BRUDI klappt")
+	_check(main_node._admin.is_admin, "Admin: Nach Login ist man Admin")
+	# Admin-Chat: Bug/Idee an Brudi schreiben, wird gespeichert
+	main_node._admin.send_message("Test-Bug: Der Wolf hängt an der Wand fest.")
+	_check(main_node._admin.messages().size() >= 2, "Admin: Nachricht + Brudi-Antwort gespeichert")
+	var last_msg: Dictionary = main_node._admin.messages()[main_node._admin.messages().size() - 1]
+	_check(last_msg.get("from", "") == "Brudi", "Admin: Brudi bestätigt den Erhalt")
+	# Admin-Inventar: Alle Items gelistet (mindestens 15)
+	_check(Admin.ALL_ITEMS.size() >= 15, "Admin: Alle Items gelistet (%d)" % Admin.ALL_ITEMS.size())
+	# Admin gibt sich Items: 10 Splitter
+	player.inventory["shard"] = 0
+	main_node._admin_give_item({"id": "shard", "name": "Schatten-Splitter", "type": "item", "amount": 10})
+	_check(player.item_count("shard") == 10, "Admin: 10 Splitter gegeben (Tasche: %d)" % player.item_count("shard"))
+	# Admin gibt sich 1000 Münzen
+	var coins_ad: int = player.coins
+	main_node._admin_give_item({"id": "coins", "name": "1000 Münzen", "type": "coins", "amount": 1000})
+	var coin_b4: int = Bonuses.total(player.get_all_bonuses(), "coins")
+	var expected_ad: int = int(round(1000.0 * (1.0 + float(coin_b4) / 100.0)))
+	_check(player.coins == coins_ad + expected_ad, "Admin: +1000 Münzen gegeben (+%d)" % expected_ad)
+	# Admin gibt sich Level +5
+	var lvl_ad: int = player.level
+	main_node._admin_give_item({"id": "level", "name": "Level +5", "type": "level", "amount": 5})
+	_check(player.level == lvl_ad + 5, "Admin: +5 Level (Level %d -> %d)" % [lvl_ad, player.level])
+	# Admin gibt sich Mount
+	main_node._admin_give_item({"id": "mount", "name": "Mount", "type": "mount", "amount": 1})
+	_check(player.has_mount, "Admin: Mount gegeben")
+	# Admin-Panel öffnet sich
+	main_node._toggle_admin()
+	_check(main_node._admin_panel.visible, "Admin: Panel öffnet sich")
+	_check(main_node._admin_status.text.contains("Administrator"), "Admin: Panel zeigt Admin-Status")
+	# Ausloggen
+	main_node._admin_logout()
+	_check(not main_node._admin.is_admin, "Admin: Nach Ausloggen kein Admin mehr")
+
 	# --- Ergebnis ---
 	if _failures.is_empty():
 		print("=== ALLE TESTS BESTANDEN ===")
