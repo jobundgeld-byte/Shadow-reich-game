@@ -35,6 +35,13 @@ var _toast_timer := 0.0
 @onready var _shop_button: Button = $UI/ShopButton
 @onready var _chat_button: Button = $UI/ChatButton
 @onready var _chat_panel: ShadowChat = $UI/ChatPanel
+@onready var _ach_button: Button = $UI/AchButton
+@onready var _ach_panel: Panel = $UI/AchPanel
+@onready var _ach_list: VBoxContainer = $UI/AchPanel/VBox/AchList
+@onready var _ach_close: Button = $UI/AchPanel/VBox/CloseButton
+
+var _achievements := Achievements.new()
+var _last_coins := 0
 @onready var _inventory_panel: Panel = $UI/InventoryPanel
 @onready var _inv_shard: Label = $UI/InventoryPanel/VBox/ShardLabel
 @onready var _inv_potion: Label = $UI/InventoryPanel/VBox/PotionLabel
@@ -68,6 +75,8 @@ func _ready() -> void:
 	_spawn_crystal()
 	_setup_camera()
 	_connect_ui()
+	# Gespeicherten Titel im Chat anzeigen
+	_chat_panel.player_title = _achievements.active_title
 	_show_toast("Willkommen im Schatten-Dorf, Bruda!")
 
 func _build_ground() -> void:
@@ -166,6 +175,7 @@ func _spawn_enemies() -> void:
 		var slime = ENEMY_SCENE.instantiate()
 		slime.position = pos
 		add_child(slime)
+		slime.died.connect(func() -> void: _unlock_check(_achievements.record("slimes", 1)))
 	# Wölfe im Kristall-Wald (Osten, stärker)
 	var wolf_spots := [
 		Vector2(1400, 300), Vector2(1520, 520), Vector2(1450, 900),
@@ -175,6 +185,7 @@ func _spawn_enemies() -> void:
 		var wolf = WOLF_SCENE.instantiate()
 		wolf.position = pos
 		add_child(wolf)
+		wolf.died.connect(func() -> void: _unlock_check(_achievements.record("wolves", 1)))
 
 func _spawn_crystal() -> void:
 	var crystal = CRYSTAL_SCENE.instantiate()
@@ -183,6 +194,7 @@ func _spawn_crystal() -> void:
 	crystal.smashed.connect(func() -> void:
 		_show_toast("Schatten-Kristall zerschlagen! Loot erhalten.")
 		_chat_panel.add_system("Schatten-Kristall zerschlagen! Er kommt in 30 s wieder.")
+		_unlock_check(_achievements.record("crystals", 1))
 	)
 
 func spawn_drop(item_id: String, pos: Vector2) -> void:
@@ -220,6 +232,15 @@ func _connect_ui() -> void:
 	_shop_button.pressed.connect(_toggle_shop)
 	_shop_close.pressed.connect(_toggle_shop)
 	_chat_button.pressed.connect(_toggle_chat)
+	_ach_button.pressed.connect(_toggle_achievements)
+	_ach_close.pressed.connect(_toggle_achievements)
+	# Erfolge: Münzen-Verdienst + Level verfolgen
+	_last_coins = player.coins
+	player.coins_changed.connect(func(c: int) -> void:
+		if c > _last_coins:
+			_unlock_check(_achievements.record("coins", c - _last_coins))
+		_last_coins = c
+	)
 	_buy_potion.pressed.connect(func() -> void: _buy_item("potion", PRICE_POTION, "Heiltrank"))
 	_buy_sword.pressed.connect(func() -> void: _buy_item("sword", PRICE_SWORD, "Schwert-Upgrade"))
 	_buy_stone.pressed.connect(func() -> void: _buy_item("stone", PRICE_STONE, "Schutz-Stein"))
@@ -232,18 +253,71 @@ func _toggle_chat() -> void:
 	_ideas_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
+	_ach_panel.visible = false
+
+func _unlock_check(newly: Array) -> void:
+	for def in newly:
+		_show_toast("Erfolg freigeschaltet: %s!" % def["name"])
+		_chat_panel.add_system("Erfolg freigeschaltet: %s — Titel '%s' erhalten!" % [def["name"], def["title"]])
+		_chat_panel.player_title = _achievements.active_title
+
+func _toggle_achievements() -> void:
+	_ach_panel.visible = not _ach_panel.visible
+	_ideas_panel.visible = false
+	_shop_panel.visible = false
+	_inventory_panel.visible = false
+	_chat_panel.visible = false
+	if _ach_panel.visible:
+		_refresh_achievements()
+
+func _refresh_achievements() -> void:
+	for child in _ach_list.get_children():
+		child.queue_free()
+	for def in Achievements.DEFS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var label := Label.new()
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var prog: int = _achievements.progress(def)
+		if _achievements.is_unlocked(def["id"]):
+			label.text = "✓ %s (%s) — %d/%d" % [def["name"], def["desc"], prog, int(def["target"])]
+			label.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
+		else:
+			label.text = "○ %s (%s) — %d/%d" % [def["name"], def["desc"], prog, int(def["target"])]
+			label.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
+		row.add_child(label)
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(90, 36)
+		if _achievements.is_unlocked(def["id"]):
+			btn.text = "Anlegen" if _achievements.active_title != def["title"] else "Aktiv"
+			btn.disabled = _achievements.active_title == def["title"]
+			var title: String = def["title"]
+			btn.pressed.connect(func() -> void:
+				_achievements.equip_title(title)
+				_chat_panel.player_title = title
+				_show_toast("Titel angelegt: %s" % title)
+				_refresh_achievements()
+			)
+		else:
+			btn.text = "Gesperrt"
+			btn.disabled = true
+		row.add_child(btn)
+		_ach_list.add_child(row)
 
 func _toggle_ideas() -> void:
 	_ideas_panel.visible = not _ideas_panel.visible
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
 	_chat_panel.visible = false
+	_ach_panel.visible = false
 
 func _toggle_shop() -> void:
 	_shop_panel.visible = not _shop_panel.visible
 	_ideas_panel.visible = false
 	_inventory_panel.visible = false
 	_chat_panel.visible = false
+	_ach_panel.visible = false
 
 func _submit_idea() -> void:
 	var title := _idea_title.text.strip_edges()
@@ -309,6 +383,7 @@ func _on_level_changed(new_level: int) -> void:
 	_level_label.text = "Level " + str(new_level)
 	_show_toast("Level aufgestiegen! Level " + str(new_level))
 	_chat_panel.add_system("Level aufgestiegen! Du bist jetzt Level %d." % new_level)
+	_unlock_check(_achievements.set_level(new_level))
 
 func _on_coins_changed(amount: int) -> void:
 	_coins_label.text = "Schatten-Münzen: " + str(amount)

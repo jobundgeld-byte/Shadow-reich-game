@@ -231,6 +231,44 @@ func _run() -> void:
 	main_node._toggle_chat()
 	_check(not main_node._chat_panel.visible, "Chat-Panel schliesst sich")
 
+	# ===== ERFOLGE + TITEL (Benny: Ja) =====
+	Achievements.clear_all()
+	var ach := Achievements.new()
+	_check(ach.active_title.is_empty(), "Erfolge: Kein Titel am Anfang")
+	_check(ach.stats["crystals"] == 0, "Erfolge: Kristall-Zähler = 0")
+	# 9 Kristalle -> noch kein Erfolg
+	var newly: Array = ach.record("crystals", 9)
+	_check(newly.is_empty(), "Erfolge: 9/10 Kristalle = noch kein Erfolg")
+	_check(ach.progress(Achievements.DEFS[0]) == 9, "Erfolge: Fortschritt 9/10")
+	# 10. Kristall -> Erfolg + Titel
+	newly = ach.record("crystals", 1)
+	_check(newly.size() == 1 and newly[0]["id"] == "crystal10", "Erfolge: Kristall-Zerstörer freigeschaltet")
+	_check(ach.active_title == "Kristall-Zerstörer", "Erfolge: Titel = Kristall-Zerstörer")
+	_check(ach.is_unlocked("crystal10"), "Erfolge: crystal10 als freigeschaltet markiert")
+	# Nochmal recorden -> kein doppelter Erfolg
+	newly = ach.record("crystals", 5)
+	_check(newly.is_empty(), "Erfolge: Kein doppelter Erfolg")
+	# Level-Erfolg
+	newly = ach.set_level(10)
+	_check(newly.size() == 1 and newly[0]["id"] == "level10", "Erfolge: Schatten-Held (Level 10) freigeschaltet")
+	# Titel wechseln
+	ach.equip_title("Wolf-Jäger")
+	_check(ach.active_title == "Wolf-Jäger", "Erfolge: Titel wechseln geht")
+	# Speichern + neu laden
+	ach.save_data()
+	var ach2 := Achievements.new()
+	_check(ach2.is_unlocked("crystal10"), "Erfolge: Freischaltung bleibt nach Neuladen")
+	_check(ach2.active_title == "Wolf-Jäger", "Erfolge: Titel bleibt nach Neuladen")
+	# Chat zeigt Titel vor dem Namen
+	var chat2: ShadowChat = main_node.get_node("UI/ChatPanel") as ShadowChat
+	chat2.player_title = "Kristall-Zerstörer"
+	chat2._on_send_text("Test mit Titel")
+	_check(chat2.has_text("[Kristall-Zerstörer] Brudi"), "Chat zeigt Titel vor dem Namen")
+	# Erfolge-Panel lässt sich öffnen
+	_check(main_node._ach_panel != null, "Erfolge-Panel vorhanden")
+	main_node._toggle_achievements()
+	_check(main_node._ach_panel.visible, "Erfolge-Panel öffnet sich")
+
 	# --- Ergebnis ---
 	if _failures.is_empty():
 		print("=== ALLE TESTS BESTANDEN ===")

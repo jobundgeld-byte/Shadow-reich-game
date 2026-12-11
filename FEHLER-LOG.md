@@ -18,3 +18,9 @@ Jeder Fehler + Warum + Wie gefixt + Was gelernt. Ein Fehler darf nur 1x passiere
 - **Warum:** In wolf.tscn standen die @export-Werte (speed, max_hp, damage ...) VOR der Zeile `script = ExtResource("1")`. Godot wendet .tscn-Eigenschaften in Dateireihenfolge an — ohne Skript gab es die Eigenschaften noch nicht, also wurden sie verworfen und die Defaults (Schleim) blieben.
 - **Fix:** `script = ExtResource("1")` in wolf.tscn direkt nach der [node]-Zeile gesetzt, erst danach die @export-Werte. Danach: max_hp = 55, alle Tests grün.
 - **Gelernt:** In .tscn-Dateien IMMER zuerst `script = ...` setzen, dann erst die @export-Eigenschaften. Sonst werden sie still verworfen.
+
+## 2026-12-11 — RichTextLabel.text bleibt leer nach append_text()
+- **Fehler:** Chat-Tests schlugen fehl: `_log.text` war leer, obwohl Nachrichten per append_text() hinzugefügt wurden. 5 Tests betroffen.
+- **Warum:** In Godot 4.3 spiegelt `RichTextLabel.text` den Inhalt von `append_text()` NICHT wider (nur per `text =` gesetzter Text steht in der Eigenschaft). Der echte Inhalt steht nur in `get_parsed_text()`.
+- **Fix:** Chat hält die Zeilen selbst in `_lines: Array[String]` (BBCode je Zeile), trimmt dort (max 100, dann Log neu aufbauen). Neue Methode `has_text()` nutzt `get_parsed_text().contains()`. Danach alle 57 Tests grün.
+- **Gelernt:** Bei RichTextLabel nie auf `.text` verlassen, wenn man append_text() nutzt. Inhalt über get_parsed_text() lesen, Zeilen selbst verwalten.

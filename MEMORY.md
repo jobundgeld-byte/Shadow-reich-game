@@ -51,7 +51,11 @@ Rechtshinweis im Spiel + Store: "Eigenständiges Spiel. Nicht verbunden mit, nic
 - Shop-Test (SHOP-Button, oben links): Panel mit 3 Items, alles nur In-Game-Währung (Schatten-Münzen, kein Echtgeld in 1.0): Heiltrank 10 Münzen (+1 Trank), Schwert-Upgrade 50 Münzen (+3 Schaden), Schutz-Stein 25 Münzen (+1 Stein im Inventar). Kauf nur mit genug Münzen, sonst Toast "Nicht genug Schatten-Münzen!".
 - Selbst-Check: 49/49 Tests bestanden (14 Schritt 1 + 12 Schritt 2 + 4 Minimap + 3 Schadenszahlen + 16 Schritt 3). Main-Szene lief 600 Frames ohne Fehler.
 - VERSION 1.0 FERTIG (2026-12-11): Startdorf + Laufen + Kämpfen + 1 Kristall zerschlagen + Shop-Test + Ideen-Formular. Commit 15131b7, auf GitHub gepusht, Drive-Backup "shadow-reich-game-v1.0.zip".
-- Nächster Schritt (nach Bennys Ja): Android-Export (APK) + Gilde + Schatten-Arena (PvP) + Bosse alle 30 Min.
+### Version 1.1 (2026-12-11): Welt-Chat + ROADMAP — FERTIG + GETESTET
+- Benny will das Spiel so groß wie Metin2 (genau so viele In-Game-Möglichkeiten), aber ALLES umbenannt/neu designt, damit er rechtlich nie verklagt werden kann. Lang, fesselnd, mit Chat. Neue Datei: ROADMAP.md (v1.1 bis v2.0 + später: echter Multiplayer-Server, APK, Echtgeld-Shop).
+- Welt-Chat (CHAT-Button, unten links): Chat-Panel mit Log (RichTextLabel), Eingabe + Senden. Eigene Nachrichten, System-Nachrichten (Willkommen, Level-Up, Kristall zerschlagen), Befehl /hilfe. Neue Datei: scripts/chat.gd. Gilden-Chat kommt mit Gilde (v1.3). Echter Chat mit anderen Spielern braucht später einen Server.
+- Selbst-Check: 57/57 Tests bestanden (49 aus v1.0 + 8 Chat). Main-Szene lief 600 Frames ohne Fehler. Ein Fehler gefunden + gefixt (RichTextLabel.text spiegelt append_text() nicht wider — Zeilen werden in _lines gehalten, has_text() nutzt get_parsed_text()). Commit 0e456c8, auf GitHub gepusht, Drive-Backup "shadow-reich-game-v1.1-chat.zip".
+- Nächster Schritt (v1.1 Rest): Quests (erste Questreihe + Tagesquests) + Kristall-Wald als eigene Map.
 
 ## Gelerntes Wissen
 - Godot 4 GDScript: `:=` braucht einen klar typisierten Wert. Funktionen, die Node oder null zurückgeben, müssen `-> Node2D` deklariert sein, sonst Parse-Fehler "Cannot infer the type".

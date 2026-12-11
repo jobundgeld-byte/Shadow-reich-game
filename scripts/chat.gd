@@ -10,6 +10,8 @@ class_name ShadowChat
 const MAX_LINES := 100
 
 var _lines: Array[String] = []
+## Aktiver Titel des Spielers (aus Erfolgen). Steht vor dem Namen im Chat.
+var player_title := ""
 
 @onready var _log: RichTextLabel = $VBox/ChatLog
 @onready var _input: LineEdit = $VBox/InputRow/ChatInput
@@ -60,4 +62,7 @@ func _on_send_text(text: String) -> void:
 	if msg.begins_with("/"):
 		add_system("Unbekannter Befehl. Tippe /hilfe.")
 		return
-	add_message("Brudi", msg, Color(0.75, 0.85, 1.0))
+	var display_name := "Brudi"
+	if not player_title.is_empty():
+		display_name = "[%s] Brudi" % player_title
+	add_message(display_name, msg, Color(0.75, 0.85, 1.0))
