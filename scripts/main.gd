@@ -16,9 +16,24 @@ const ITEM_SCENE := preload("res://scenes/item.tscn")
 const HOUSE_TEX := preload("res://assets/sprites/house.png")
 const TREE_TEX := preload("res://assets/sprites/tree.png")
 const GROUND_TEX := preload("res://assets/sprites/ground.png")
+const CAVE_GROUND_TEX := preload("res://assets/sprites/cave_ground.png")
+const CAVE_ENTRANCE_TEX := preload("res://assets/sprites/cave_entrance.png")
+const STAIRS_TEX := preload("res://assets/sprites/stairs.png")
+const CAVE_ENTRANCE_POS := Vector2(1520, 1000)
+const MAX_CAVE_DEPTH := 100
 
 var player: ShadowPlayer
 var _toast_timer := 0.0
+var _ground_sprite: Sprite2D
+var _crystal_ref: Node2D
+var _crystal_pos := Vector2.ZERO
+var _cave_entrance_sprite: Sprite2D
+# Schatten-Höhle: 100 Etagen nach unten (kein Turm — Copyright)
+var _cave_mode := false
+var _cave_depth := 0
+var _cave_enemies: Array = []
+var _stairs_sprite: Sprite2D
+var _stairs_pos := Vector2.ZERO
 
 @onready var _ui: CanvasLayer = $UI
 @onready var _hp_bar: ProgressBar = $UI/TopLeft/HPBar
@@ -39,6 +54,10 @@ var _toast_timer := 0.0
 @onready var _ach_panel: Panel = $UI/AchPanel
 @onready var _ach_list: VBoxContainer = $UI/AchPanel/VBox/AchList
 @onready var _ach_close: Button = $UI/AchPanel/VBox/CloseButton
+# Schatten-Höhle
+@onready var _depth_label: Label = $UI/DepthLabel
+@onready var _enter_cave_button: Button = $UI/EnterCaveButton
+@onready var _leave_cave_button: Button = $UI/LeaveCaveButton
 
 var _achievements := Achievements.new()
 var _last_coins := 0
@@ -85,6 +104,7 @@ func _build_ground() -> void:
 	ground.position = MAP_SIZE / 2.0
 	ground.z_index = -10
 	add_child(ground)
+	_ground_sprite = ground
 	# Unsichtbare Map-Grenzen (damit niemand rausläuft)
 	var bounds := StaticBody2D.new()
 	bounds.name = "MapBounds"
@@ -153,6 +173,12 @@ func _build_decoration() -> void:
 	]
 	for pos in forest_trees:
 		_add_obstacle(TREE_TEX, pos, 26.0, 1.0)
+	# Höhlen-Eingang im Südosten (Schatten-Höhle, 100 Etagen nach unten)
+	_cave_entrance_sprite = Sprite2D.new()
+	_cave_entrance_sprite.texture = CAVE_ENTRANCE_TEX
+	_cave_entrance_sprite.position = CAVE_ENTRANCE_POS
+	_cave_entrance_sprite.z_index = 1
+	add_child(_cave_entrance_sprite)
 
 func _spawn_player() -> void:
 	player = PLAYER_SCENE.instantiate()
@@ -191,6 +217,8 @@ func _spawn_crystal() -> void:
 	var crystal = CRYSTAL_SCENE.instantiate()
 	crystal.position = Vector2(1420, 600)
 	add_child(crystal)
+	_crystal_ref = crystal
+	_crystal_pos = crystal.position
 	crystal.smashed.connect(func() -> void:
 		_show_toast("Schatten-Kristall zerschlagen! Loot erhalten.")
 		_chat_panel.add_system("Schatten-Kristall zerschlagen! Er kommt in 30 s wieder.")
@@ -202,6 +230,140 @@ func spawn_drop(item_id: String, pos: Vector2) -> void:
 	item.position = pos
 	add_child(item)
 	item.setup(item_id)
+
+# ===== SCHATTEN-HÖHLE (100 Etagen nach unten) =====
+func _enter_cave() -> void:
+	if _cave_mode:
+		return
+	_cave_mode = true
+	_cave_depth = 1
+	# Dorf-Gegner weg, Kristall weg (außer Reichweite)
+	for node in get_tree().get_nodes_in_group("attackable"):
+		if node is ShadowEnemy:
+			node.queue_free()
+	if _crystal_ref:
+		_crystal_ref.position = Vector2(-1000, -1000)
+	# Höhle: dunkler Boden, Eingang verstecken
+	_ground_sprite.texture = CAVE_GROUND_TEX
+	_cave_entrance_sprite.visible = false
+	_enter_cave_button.visible = false
+	# Spieler startet in der Höhlen-Mitte
+	player.position = Vector2(800, 600)
+	_depth_label.text = "Tiefe 1 / 100"
+	_depth_label.visible = true
+	_leave_cave_button.visible = true
+	_show_toast("Du betrittst die Schatten-Höhle! Tiefe 1.")
+	_chat_panel.add_system("Du betrittst die Schatten-Höhle. 100 Etagen nach unten!")
+	_spawn_cave_floor(1)
+
+func _leave_cave() -> void:
+	if not _cave_mode:
+		return
+	_cave_mode = false
+	_cave_depth = 0
+	_clear_cave_enemies()
+	if _stairs_sprite:
+		_stairs_sprite.queue_free()
+		_stairs_sprite = null
+	# Dorf zurück: heller Boden, Kristall zurück, Eingang wieder da
+	_ground_sprite.texture = GROUND_TEX
+	_cave_entrance_sprite.visible = true
+	if _crystal_ref:
+		_crystal_ref.position = _crystal_pos
+	_depth_label.visible = false
+	_leave_cave_button.visible = false
+	# Spieler kommt am Höhlen-Eingang wieder raus
+	player.position = CAVE_ENTRANCE_POS + Vector2(-80, 40)
+	_spawn_enemies()
+	_show_toast("Zurück im Dorf.")
+
+func _clear_cave_enemies() -> void:
+	for e in _cave_enemies:
+		if is_instance_valid(e):
+			e.queue_free()
+	_cave_enemies.clear()
+
+func _spawn_cave_floor(depth: int) -> void:
+	_clear_cave_enemies()
+	if _stairs_sprite:
+		_stairs_sprite.queue_free()
+		_stairs_sprite = null
+	var hp_mult := 1.0 + float(depth - 1) * 0.12
+	var dmg_mult := 1.0 + float(depth - 1) * 0.06
+	var exp_mult := 1.0 + float(depth - 1) * 0.10
+	var coin_mult := 1.0 + float(depth - 1) * 0.08
+	var slime_count := mini(3 + depth / 5, 10)
+	var wolf_count := mini(1 + depth / 10, 6)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	for i in range(slime_count):
+		_spawn_cave_enemy(ENEMY_SCENE, rng, hp_mult, dmg_mult, exp_mult, coin_mult, false)
+	for i in range(wolf_count):
+		_spawn_cave_enemy(WOLF_SCENE, rng, hp_mult, dmg_mult, exp_mult, coin_mult, false)
+	# Boss alle 10 Etagen (großer Wolf, viel HP)
+	if depth % 10 == 0:
+		_spawn_cave_enemy(WOLF_SCENE, rng, hp_mult * 5.0, dmg_mult * 2.0, exp_mult * 10.0, coin_mult * 5.0, true)
+
+func _spawn_cave_enemy(scene: PackedScene, rng: RandomNumberGenerator, hp_mult: float, dmg_mult: float, exp_mult: float, coin_mult: float, is_boss: bool) -> void:
+	var enemy = scene.instantiate()
+	var pos := Vector2(rng.randf_range(150, 1450), rng.randf_range(150, 1050))
+	# Nicht direkt auf den Spieler spawnen
+	while pos.distance_to(player.position) < 200.0:
+		pos = Vector2(rng.randf_range(150, 1450), rng.randf_range(150, 1050))
+	enemy.position = pos
+	enemy.max_hp = int(round(float(enemy.max_hp) * hp_mult))
+	enemy.hp = enemy.max_hp
+	enemy.damage = int(round(float(enemy.damage) * dmg_mult))
+	enemy.exp_reward = int(round(float(enemy.exp_reward) * exp_mult))
+	enemy.coins_min = int(round(float(enemy.coins_min) * coin_mult))
+	enemy.coins_max = int(round(float(enemy.coins_max) * coin_mult))
+	if is_boss:
+		enemy.scale = Vector2.ONE * 1.8
+	add_child(enemy)
+	_cave_enemies.append(enemy)
+	var is_wolf: bool = int(enemy.max_hp) > 40
+	enemy.died.connect(func() -> void:
+		# Erfolge: Schleim/Wolf-Zähler (Boss zählt als Wolf)
+		if is_wolf:
+			_unlock_check(_achievements.record("wolves", 1))
+		else:
+			_unlock_check(_achievements.record("slimes", 1))
+		_on_cave_enemy_died(enemy)
+	)
+
+func _on_cave_enemy_died(enemy: Node) -> void:
+	_cave_enemies.erase(enemy)
+	if _cave_enemies.is_empty():
+		_spawn_stairs()
+
+func _spawn_stairs() -> void:
+	if _stairs_sprite:
+		return
+	_stairs_pos = Vector2(800, 300)
+	_stairs_sprite = Sprite2D.new()
+	_stairs_sprite.texture = STAIRS_TEX
+	_stairs_sprite.position = _stairs_pos
+	_stairs_sprite.z_index = 2
+	add_child(_stairs_sprite)
+	if _cave_depth >= MAX_CAVE_DEPTH:
+		_show_toast("Du hast die tiefste Etage erreicht! Treppe führt zurück ins Dorf.")
+	else:
+		_show_toast("Etage gesäubert! Treppe nach unten gefunden.")
+
+func _descend() -> void:
+	if not _cave_mode or not _stairs_sprite:
+		return
+	if _cave_depth >= MAX_CAVE_DEPTH:
+		_show_toast("Schatten-Höhle gemeistert! +500 Münzen Belohnung.")
+		_chat_panel.add_system("Du hast die Schatten-Höhle gemeistert! Tiefe 100 geschafft.")
+		player.add_coins(500)
+		_leave_cave()
+		return
+	_cave_depth += 1
+	_unlock_check(_achievements.record("depth", 1))
+	_depth_label.text = "Tiefe %d / 100" % _cave_depth
+	_show_toast("Tiefe %d — es wird dunkler..." % _cave_depth)
+	_spawn_cave_floor(_cave_depth)
 
 func spawn_damage_number(amount: int, pos: Vector2) -> void:
 	var dmg := DamageNumber.new()
@@ -234,6 +396,8 @@ func _connect_ui() -> void:
 	_chat_button.pressed.connect(_toggle_chat)
 	_ach_button.pressed.connect(_toggle_achievements)
 	_ach_close.pressed.connect(_toggle_achievements)
+	_enter_cave_button.pressed.connect(_enter_cave)
+	_leave_cave_button.pressed.connect(_leave_cave)
 	# Erfolge: Münzen-Verdienst + Level verfolgen
 	_last_coins = player.coins
 	player.coins_changed.connect(func(c: int) -> void:
@@ -398,3 +562,10 @@ func _process(delta: float) -> void:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
 			_toast.visible = false
+	# Höhlen-Eingang: Button zeigen, wenn der Spieler nah dran ist (nur im Dorf)
+	if not _cave_mode and player:
+		_enter_cave_button.visible = player.global_position.distance_to(CAVE_ENTRANCE_POS) < 110.0
+	# Treppe in der Höhle: nah dran = eine Etage tiefer
+	if _cave_mode and _stairs_sprite and player:
+		if player.global_position.distance_to(_stairs_pos) < 70.0:
+			_descend()

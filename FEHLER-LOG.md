@@ -24,3 +24,9 @@ Jeder Fehler + Warum + Wie gefixt + Was gelernt. Ein Fehler darf nur 1x passiere
 - **Warum:** In Godot 4.3 spiegelt `RichTextLabel.text` den Inhalt von `append_text()` NICHT wider (nur per `text =` gesetzter Text steht in der Eigenschaft). Der echte Inhalt steht nur in `get_parsed_text()`.
 - **Fix:** Chat hält die Zeilen selbst in `_lines: Array[String]` (BBCode je Zeile), trimmt dort (max 100, dann Log neu aufbauen). Neue Methode `has_text()` nutzt `get_parsed_text().contains()`. Danach alle 57 Tests grün.
 - **Gelernt:** Bei RichTextLabel nie auf `.text` verlassen, wenn man append_text() nutzt. Inhalt über get_parsed_text() lesen, Zeilen selbst verwalten.
+
+## 2026-12-11 — .godot-Ordner gelöscht -> class_name-Typen weg (Parse-Fehler)
+- **Fehler:** Nach `rm -rf .godot` (vor dem Commit) schlugen alle Tests mit Parse-Fehler fehl: "Could not find type 'ShadowPlayer' in the current scope" (test_game.gd:28). Alle class_name-Typen (ShadowPlayer, ShadowEnemy, ShadowChat, Achievements, ...) waren unbekannt.
+- **Warum:** Die globalen Klassen (class_name) werden in `.godot/global_script_class_cache.cfg` registriert. Ohne den .godot-Ordner kennt Godot die Typen nicht mehr.
+- **Fix:** `./tools/godot --headless --path . --import` neu laufen lassen — der .godot-Ordner + Klassen-Cache werden neu erzeugt. Danach alle 72 Tests grün.
+- **Gelernt:** .godot-Ordner NIEMALS löschen, ohne danach sofort --import laufen zu lassen. Vor einem Commit: erst importieren, dann testen, dann committen. (Der .godot-Ordner ist in .gitignore, er gehört nicht ins Repo — aber lokal muss er da sein.)

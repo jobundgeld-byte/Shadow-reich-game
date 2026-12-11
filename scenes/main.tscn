@@ -268,6 +268,43 @@ offset_bottom = 244.0
 theme_override_font_sizes/font_size = 20
 text = "ERFOLGE"
 
+[node name="DepthLabel" type="Label" parent="UI"]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -110.0
+offset_top = 64.0
+offset_right = 110.0
+offset_bottom = 100.0
+theme_override_colors/font_color = Color(0.75, 0.6, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "Tiefe 1 / 100"
+horizontal_alignment = 1
+
+[node name="EnterCaveButton" type="Button" parent="UI"]
+visible = false
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -120.0
+offset_right = 110.0
+offset_bottom = -70.0
+theme_override_font_sizes/font_size = 20
+text = "Höhle betreten"
+
+[node name="LeaveCaveButton" type="Button" parent="UI"]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 250.0
+offset_right = -16.0
+offset_bottom = 298.0
+theme_override_font_sizes/font_size = 20
+text = "Dorf"
+
 [node name="AchPanel" type="Panel" parent="UI"]
 visible = false
 theme_override_styles/panel = SubResource("StyleBoxFlat_inv_panel")

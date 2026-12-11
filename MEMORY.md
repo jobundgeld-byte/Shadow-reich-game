@@ -57,6 +57,10 @@ Rechtshinweis im Spiel + Store: "Eigenständiges Spiel. Nicht verbunden mit, nic
 - Selbst-Check: 57/57 Tests bestanden (49 aus v1.0 + 8 Chat). Main-Szene lief 600 Frames ohne Fehler. Ein Fehler gefunden + gefixt (RichTextLabel.text spiegelt append_text() nicht wider — Zeilen werden in _lines gehalten, has_text() nutzt get_parsed_text()). Commit 0e456c8, auf GitHub gepusht, Drive-Backup "shadow-reich-game-v1.1-chat.zip".
 - Nächster Schritt (v1.1 Rest): Quests (erste Questreihe + Tagesquests) + Kristall-Wald als eigene Map.
 
+### Erfolge + Titel (Benny: Ja, 2026-12-11) — FERTIG + GETESTET
+- 5 Erfolge mit Titeln: Kristall-Zerstörer (10 Kristalle), Wolf-Jäger (50 Wölfe), Schleim-Jäger (25 Schleime), Schatten-Held (Level 10), Münz-Sammler (500 Münzen verdient). Neue Datei: scripts/achievements.gd (Speichern in user://achievements.json). ERFOLGE-Button (oben links) öffnet Panel mit Fortschritt (z.B. 3/10) + "Anlegen"-Button pro freigeschaltetem Titel. Neuester Titel wird automatisch angelegt. Titel steht vor dem Namen im Chat ("[Kristall-Zerstörer] Brudi: ..."). Gegner-Tode (Signal died), Kristall-Zerschlagen, Münzen-Verdienst und Level-Up werden verfolgt.
+- Selbst-Check: 72/72 Tests bestanden (57 aus v1.1 + 15 Erfolge). Main-Szene lief 600 Frames ohne Fehler. Ein Fehler gefunden + gefixt (.godot-Ordner gelöscht -> class_name-Typen weg, Parse-Fehler; Fix: --import neu laufen lassen, .godot NICHT ohne Re-Import löschen). Commit cb3a1f0, auf GitHub gepusht, Drive-Backup "shadow-reich-game-v1.1-erfolge.zip".
+
 ## Gelerntes Wissen
 - Godot 4 GDScript: `:=` braucht einen klar typisierten Wert. Funktionen, die Node oder null zurückgeben, müssen `-> Node2D` deklariert sein, sonst Parse-Fehler "Cannot infer the type".
 - pypdf setzt /V, aber nicht /AP: PDF-Formularfelder brauchen Appearance-Streams, sonst zeigen Handy-Reader sie leer. Fix: PyMuPDF widget.update() oder PDF flachrechnen (flatten).

@@ -269,6 +269,46 @@ func _run() -> void:
 	main_node._toggle_achievements()
 	_check(main_node._ach_panel.visible, "Erfolge-Panel öffnet sich")
 
+	# ===== SCHATTEN-HÖHLE (Benny: Ja, Höhle statt Turm) =====
+	_check(not main_node._cave_mode, "Höhle: Am Anfang nicht im Höhlen-Modus")
+	_check(main_node._depth_label != null, "Höhle: Tiefen-Label vorhanden")
+	# Höhle betreten
+	main_node._enter_cave()
+	_check(main_node._cave_mode, "Höhle: Höhlen-Modus aktiv")
+	_check(main_node._cave_depth == 1, "Höhle: Tiefe = 1")
+	_check(main_node._depth_label.visible, "Höhle: Tiefen-Label sichtbar")
+	_check(main_node._cave_enemies.size() >= 4, "Höhle: Gegner auf Etage 1 gespawnt (%d)" % main_node._cave_enemies.size())
+	# Gegner auf Etage 1 haben normale Werte (Tiefe 1 = kein Multiplikator)
+	var cave_enemy = main_node._cave_enemies[0]
+	_check(cave_enemy.max_hp >= 30, "Höhle: Gegner-HP auf Tiefe 1 (>= 30, ist %d)" % cave_enemy.max_hp)
+	# Etage säubern -> Treppe erscheint
+	for e in main_node._cave_enemies.duplicate():
+		if is_instance_valid(e):
+			e.take_damage(99999, player)
+	await process_frame
+	await process_frame
+	_check(main_node._stairs_sprite != null, "Höhle: Treppe erscheint nach gesäuberter Etage")
+	# Eine Etage tiefer
+	var depth_before: int = main_node._cave_depth
+	main_node._descend()
+	_check(main_node._cave_depth == depth_before + 1, "Höhle: Tiefe steigt auf %d" % main_node._cave_depth)
+	_check(main_node._cave_enemies.size() >= 4, "Höhle: Neue Gegner auf Tiefe 2 (%d)" % main_node._cave_enemies.size())
+	# Tiefe 10: Boss + stärkerer Gegner
+	main_node._cave_depth = 9
+	main_node._spawn_cave_floor(10)
+	var boss_found := false
+	for e in main_node._cave_enemies:
+		if e.scale.x > 1.5:
+			boss_found = true
+			_check(e.max_hp > 200, "Höhle: Boss hat viel HP (%d)" % e.max_hp)
+			break
+	_check(boss_found, "Höhle: Boss auf Tiefe 10 vorhanden")
+	# Höhle verlassen -> Dorf zurück
+	main_node._leave_cave()
+	_check(not main_node._cave_mode, "Höhle: Zurück im Dorf (Modus aus)")
+	_check(not main_node._depth_label.visible, "Höhle: Tiefen-Label versteckt")
+	_check(main_node._cave_enemies.is_empty(), "Höhle: Keine Höhlen-Gegner mehr")
+
 	# --- Ergebnis ---
 	if _failures.is_empty():
 		print("=== ALLE TESTS BESTANDEN ===")

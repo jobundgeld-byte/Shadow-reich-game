@@ -13,9 +13,10 @@ const DEFS := [
 	{"id": "slime25", "name": "Schleim-Jäger", "desc": "Besiege 25 Schatten-Schleime", "stat": "slimes", "target": 25, "title": "Schleim-Jäger"},
 	{"id": "level10", "name": "Schatten-Held", "desc": "Erreiche Level 10", "stat": "level", "target": 10, "title": "Schatten-Held"},
 	{"id": "coins500", "name": "Münz-Sammler", "desc": "Verdiene 500 Schatten-Münzen", "stat": "coins", "target": 500, "title": "Münz-Sammler"},
+	{"id": "depth10", "name": "Höhlen-Taucher", "desc": "Erreiche Tiefe 10 in der Schatten-Höhle", "stat": "depth", "target": 10, "title": "Höhlen-Taucher"},
 ]
 
-var stats := {"crystals": 0, "wolves": 0, "slimes": 0, "coins": 0, "level": 1}
+var stats := {"crystals": 0, "wolves": 0, "slimes": 0, "coins": 0, "level": 1, "depth": 0}
 var unlocked: Array[String] = []
 var active_title := ""
 
