@@ -18,6 +18,11 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	# Sauberer Start: gespeicherte Klasse + Erfolge + Ideen löschen,
+	# damit der Test immer mit den Standard-Werten (HP 100) beginnt
+	GameClasses.clear()
+	Achievements.clear_all()
+	Ideas.clear_all()
 	var main_scene: PackedScene = load("res://scenes/main.tscn")
 	var main_node: Node = main_scene.instantiate()
 	root.add_child(main_node)
@@ -331,6 +336,60 @@ func _run() -> void:
 	_check(main_node._boss == null, "Boss: Nach Tod kein Boss mehr")
 	_check(not main_node._boss_bar.visible, "Boss: Balken nach Tod versteckt")
 	_check(main_node._boss_timer < 1.0, "Boss: Timer zurückgesetzt")
+
+	# ===== BOSS-DROP: Schatten-Herz (Quest-Item) =====
+	_check(ShadowItem.display_name("heart") == "Schatten-Herz", "Herz: Item-Name = Schatten-Herz")
+	main_node._spawn_boss()
+	var boss2 = main_node._boss
+	_check(boss2.drop_heart_chance >= 1.0, "Herz: Boss droppt Schatten-Herz garantiert")
+	# Herz einsammeln (direkt über add_item, wie beim Aufheben)
+	var hearts_before: int = player.item_count("heart")
+	player.add_item("heart", 1)
+	_check(player.item_count("heart") == hearts_before + 1, "Herz: Im Inventar (%d)" % player.item_count("heart"))
+	main_node._boss.take_damage(99999, player)
+	await process_frame
+
+	# ===== 4 KLASSEN (Benny: Ja) =====
+	GameClasses.clear()
+	_check(GameClasses.load_class_id().is_empty(), "Klassen: Am Anfang keine Klasse gespeichert")
+	# Krieger
+	main_node._apply_class("krieger")
+	_check(player.class_id == "krieger", "Klassen: Krieger gewählt")
+	_check(player.max_hp == 120 and player.attack_damage == 14, "Klassen: Krieger-Stats (HP 120, DMG 14)")
+	_check(GameClasses.load_class_id() == "krieger", "Klassen: Krieger gespeichert")
+	# Klinge (schnell, weniger HP)
+	main_node._apply_class("klinge")
+	_check(player.max_hp == 90 and player.speed == 260.0, "Klassen: Klinge-Stats (HP 90, Speed 260)")
+	_check(player.attack_cooldown == 0.30, "Klassen: Klinge-Cooldown 0.30")
+	# Magier (Fernkampf)
+	main_node._apply_class("magier")
+	_check(player.attack_range == 200.0 and player.attack_damage == 22, "Klassen: Magier-Stats (Range 200, DMG 22)")
+	# Heiler
+	main_node._apply_class("heiler")
+	_check(player.max_hp == 100 and player.attack_damage == 10, "Klassen: Heiler-Stats (HP 100, DMG 10)")
+	# Skills
+	main_node._apply_class("heiler")
+	player.hp = 50
+	_check(player.use_skill(), "Skill: Heiler-Heilung auslösbar")
+	_check(player.hp == 100, "Skill: Heiler heilt +50 HP (50 -> %d)" % player.hp)
+	_check(not player.use_skill(), "Skill: Cooldown blockt zweiten Skill")
+	# Krieger-Schild: unverwundbar
+	main_node._apply_class("krieger")
+	_check(player.use_skill(), "Skill: Krieger-Schild auslösbar")
+	var hp_before: int = player.hp
+	player.take_damage(50, null)
+	_check(player.hp == hp_before, "Skill: Schild blockt Schaden (HP %d)" % player.hp)
+	# Magier-Blitz: AoE-Schaden
+	main_node._apply_class("magier")
+	var slime2 = main_node.get_tree().get_first_node_in_group("attackable")
+	if slime2 and slime2 is ShadowEnemy:
+		# Spieler nah an den Schleim stellen (Skill hat 220 px Reichweite)
+		player.position = slime2.global_position + Vector2(50, 0)
+		var slime_hp: int = slime2.hp
+		_check(player.use_skill(), "Skill: Magier-Blitz auslösbar")
+		_check(slime2.hp < slime_hp, "Skill: Magier-Blitz trifft Gegner (HP %d -> %d)" % [slime_hp, slime2.hp])
+	# Skill-Button zeigt Skill-Namen
+	_check(main_node._skill_button.text == "Schatten-Blitz", "Klassen: Skill-Button zeigt Skill-Namen")
 
 	# --- Ergebnis ---
 	if _failures.is_empty():

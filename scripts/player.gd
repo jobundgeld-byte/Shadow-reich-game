@@ -11,9 +11,9 @@ signal coins_changed(amount: int)
 signal inventory_changed(inventory: Dictionary)
 signal died
 
-const SPEED := 220.0
-const ATTACK_RANGE := 78.0
-const ATTACK_COOLDOWN := 0.45
+const BASE_SPEED := 220.0
+const BASE_ATTACK_RANGE := 78.0
+const BASE_ATTACK_COOLDOWN := 0.45
 
 var max_hp := 100
 var hp := 100
@@ -24,6 +24,16 @@ var coins := 0
 var attack_damage := 12
 var auto_attack := false
 var inventory := {}
+# Klasse (Schatten-Krieger / Schatten-Klinge / Blut-Magier / Geist-Heiler)
+var class_id := "krieger"
+var speed := BASE_SPEED
+var attack_range := BASE_ATTACK_RANGE
+var attack_cooldown := BASE_ATTACK_COOLDOWN
+# Skill (Klassen-Fähigkeit): Cooldown + aktive Effekte
+var skill_cooldown := 0.0
+var _skill_timer := 0.0
+var _shield_timer := 0.0
+var _haste_timer := 0.0
 
 var _attack_timer := 0.0
 var _facing := Vector2.RIGHT
@@ -41,12 +51,63 @@ func _ready() -> void:
 func set_joystick_dir(dir: Vector2) -> void:
 	_joystick_dir = dir
 
+## Klasse setzen (Stats aus GameClasses.DEFS). Wird beim Start + bei Klassenwahl aufgerufen.
+func set_class(p_class_id: String) -> void:
+	class_id = p_class_id
+	var def: Dictionary = GameClasses.get_def(p_class_id)
+	max_hp = int(def["max_hp"])
+	hp = max_hp
+	attack_damage = int(def["damage"])
+	speed = float(def["speed"])
+	attack_range = float(def["attack_range"])
+	attack_cooldown = float(def["attack_cooldown"])
+	skill_cooldown = 0.0
+	_skill_timer = 0.0
+	hp_changed.emit(hp, max_hp)
+
+## Klassen-Skill benutzen. Gibt false zurück, wenn der Skill noch abkühlt.
+func use_skill() -> bool:
+	if _skill_timer > 0.0:
+		return false
+	var def: Dictionary = GameClasses.get_def(class_id)
+	_skill_timer = float(def["skill_cooldown"])
+	match class_id:
+		"krieger":
+			# Schatten-Schild: 5 s unverwundbar
+			_shield_timer = 5.0
+		"klinge":
+			# Blitz-Angriff: 5 s doppeltes Angriffstempo
+			_haste_timer = 5.0
+		"magier":
+			# Schatten-Blitz: alle Gegner in 220 px für 30 Schaden
+			for node in get_tree().get_nodes_in_group("attackable"):
+				if is_instance_valid(node) and global_position.distance_to(node.global_position) <= 220.0:
+					node.take_damage(30, self)
+		"heiler":
+			# Geist-Heilung: sofort +50 HP
+			hp = mini(max_hp, hp + 50)
+			hp_changed.emit(hp, max_hp)
+	return true
+
+func skill_ready() -> bool:
+	return _skill_timer <= 0.0
+
+func skill_cooldown_left() -> float:
+	return _skill_timer
+
 func _physics_process(delta: float) -> void:
+	# Skill-Timer runterzählen (Schild, Tempo, Cooldown)
+	if _skill_timer > 0.0:
+		_skill_timer -= delta
+	if _shield_timer > 0.0:
+		_shield_timer -= delta
+	if _haste_timer > 0.0:
+		_haste_timer -= delta
 	# --- Bewegung: Tastatur hat Vorrang, sonst Joystick ---
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if input_dir.length() < 0.1:
 		input_dir = _joystick_dir
-	velocity = input_dir * SPEED
+	velocity = input_dir * speed
 	if input_dir.length() > 0.1:
 		_facing = input_dir.normalized()
 		# Sprite spiegeln, wenn nach links gelaufen wird
@@ -65,7 +126,8 @@ func _physics_process(delta: float) -> void:
 func try_attack() -> void:
 	if _attack_timer > 0.0:
 		return
-	_attack_timer = ATTACK_COOLDOWN
+	# Klinge-Skill (Blitz-Angriff): doppeltes Tempo
+	_attack_timer = attack_cooldown * (0.5 if _haste_timer > 0.0 else 1.0)
 	var target := _nearest_attackable()
 	if target:
 		target.take_damage(attack_damage, self)
@@ -75,7 +137,7 @@ func try_attack() -> void:
 
 func _nearest_attackable() -> Node2D:
 	var best: Node2D = null
-	var best_dist := ATTACK_RANGE
+	var best_dist := attack_range
 	for node in get_tree().get_nodes_in_group("attackable"):
 		if not is_instance_valid(node):
 			continue
@@ -86,6 +148,9 @@ func _nearest_attackable() -> Node2D:
 	return best
 
 func take_damage(amount: int, _from) -> void:
+	# Krieger-Skill (Schatten-Schild): unverwundbar
+	if _shield_timer > 0.0:
+		return
 	hp = maxi(0, hp - amount)
 	hp_changed.emit(hp, max_hp)
 	sprite.modulate = Color(1.8, 0.5, 0.5)

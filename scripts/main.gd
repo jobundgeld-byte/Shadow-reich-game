@@ -69,6 +69,13 @@ var _boss: ShadowEnemy
 # Schatten-Boss
 @onready var _boss_bar: ProgressBar = $UI/BossBar
 @onready var _boss_label: Label = $UI/BossBar/BossLabel
+# Klassen
+@onready var _class_panel: Panel = $UI/ClassPanel
+@onready var _skill_button: Button = $UI/SkillButton
+@onready var _krieger_button: Button = $UI/ClassPanel/VBox/KriegerButton
+@onready var _klinge_button: Button = $UI/ClassPanel/VBox/KlingeButton
+@onready var _magier_button: Button = $UI/ClassPanel/VBox/MagierButton
+@onready var _heiler_button: Button = $UI/ClassPanel/VBox/HeilerButton
 
 var _achievements := Achievements.new()
 var _last_coins := 0
@@ -76,6 +83,7 @@ var _last_coins := 0
 @onready var _inv_shard: Label = $UI/InventoryPanel/VBox/ShardLabel
 @onready var _inv_potion: Label = $UI/InventoryPanel/VBox/PotionLabel
 @onready var _inv_ore: Label = $UI/InventoryPanel/VBox/OreLabel
+@onready var _inv_heart: Label = $UI/InventoryPanel/VBox/HeartLabel
 @onready var _inv_close: Button = $UI/InventoryPanel/VBox/CloseButton
 # Ideen-Formular
 @onready var _ideas_panel: Panel = $UI/IdeasPanel
@@ -107,7 +115,31 @@ func _ready() -> void:
 	_connect_ui()
 	# Gespeicherten Titel im Chat anzeigen
 	_chat_panel.player_title = _achievements.active_title
+	# Klasse: gespeicherte Klasse laden, sonst Auswahl zeigen
+	var saved_class := GameClasses.load_class_id()
+	if saved_class.is_empty():
+		_class_panel.visible = true
+		_skill_button.text = "SKILL"
+	else:
+		_class_panel.visible = false
+		_apply_class(saved_class)
 	_show_toast("Willkommen im Schatten-Dorf, Bruda!")
+
+func _apply_class(class_id: String) -> void:
+	player.set_class(class_id)
+	GameClasses.save_class_id(class_id)
+	var def: Dictionary = GameClasses.get_def(class_id)
+	_skill_button.text = def["skill_name"]
+	_class_panel.visible = false
+	_show_toast("Klasse gewählt: %s" % def["name"])
+	_chat_panel.add_system("Klasse gewählt: %s — Skill: %s" % [def["name"], def["skill_name"]])
+
+func _use_skill() -> void:
+	if player.use_skill():
+		var def: Dictionary = GameClasses.get_def(player.class_id)
+		_show_toast("Skill: %s!" % def["skill_name"])
+	else:
+		_show_toast("Skill lädt noch... (%d s)" % int(ceil(player.skill_cooldown_left())))
 
 func _build_ground() -> void:
 	var ground := Sprite2D.new()
@@ -395,6 +427,8 @@ func _spawn_boss() -> void:
 	boss.drop_shard_chance = 1.0
 	boss.drop_potion_chance = 1.0
 	boss.drop_ore_chance = 0.5
+	# Besonderer Boss-Drop: Schatten-Herz (garantiert, Quest-Item für die Questreihe)
+	boss.drop_heart_chance = 1.0
 	boss.scale = Vector2.ONE * 2.5
 	boss.speed = 90.0
 	add_child(boss)
@@ -447,6 +481,11 @@ func _connect_ui() -> void:
 	_ach_close.pressed.connect(_toggle_achievements)
 	_enter_cave_button.pressed.connect(_enter_cave)
 	_leave_cave_button.pressed.connect(_leave_cave)
+	_skill_button.pressed.connect(_use_skill)
+	_krieger_button.pressed.connect(func() -> void: _apply_class("krieger"))
+	_klinge_button.pressed.connect(func() -> void: _apply_class("klinge"))
+	_magier_button.pressed.connect(func() -> void: _apply_class("magier"))
+	_heiler_button.pressed.connect(func() -> void: _apply_class("heiler"))
 	# Erfolge: Münzen-Verdienst + Level verfolgen
 	_last_coins = player.coins
 	player.coins_changed.connect(func(c: int) -> void:
@@ -583,6 +622,7 @@ func _update_inventory_labels() -> void:
 	_inv_shard.text = "Schatten-Splitter: %d" % player.item_count("shard")
 	_inv_potion.text = "Heiltrank: %d" % player.item_count("potion")
 	_inv_ore.text = "Schatten-Erz: %d" % player.item_count("ore")
+	_inv_heart.text = "Schatten-Herz: %d (Quest-Item)" % player.item_count("heart")
 
 func _on_hp_changed(current: int, maximum: int) -> void:
 	_hp_bar.max_value = maximum

@@ -8,6 +8,7 @@ const ITEM_NAMES := {
 	"shard": "Schatten-Splitter",
 	"potion": "Heiltrank",
 	"ore": "Schatten-Erz",
+	"heart": "Schatten-Herz",
 }
 
 var item_id := "shard"

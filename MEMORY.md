@@ -58,6 +58,9 @@ Rechtshinweis im Spiel + Store: "Eigenständiges Spiel. Nicht verbunden mit, nic
 ### Schatten-Höhle (Benny: Ja, 2026-12-11) — FERTIG + GETESTET
 - KEIN Turm (Copyright — Metin2 hat den Dämonenturm), sondern eine HÖHLE: 100 Etagen nach unten. Höhlen-Eingang im Südosten (Kristall-Wald). Näherkommen -> Button "Höhle betreten". Drinnen: dunkler Höhlen-Boden, Gegner skalieren mit der Tiefe (HP +12%, Schaden +6%, EXP +10%, Münzen +8% pro Etage), mehr Gegner je tiefer (max 10 Schleime + 6 Wölfe). Etage gesäubert -> Treppe erscheint, drauf laufen -> eine Etage tiefer. Boss alle 10 Etagen (großer Wolf, 1,8x groß, 5x HP, 10x EXP). Tiefe 100 gemeistert -> +500 Münzen + zurück ins Dorf. "Dorf"-Button verlässt die Höhle jederzeit. Neuer Erfolg: Höhlen-Taucher (Tiefe 10).
 - Selbst-Check: 87/87 Tests bestanden (72 aus v1.1 + 15 Höhle). Main-Szene lief 600 Frames ohne Fehler. Ein Fehler gefunden + gefixt (GDScript `:=` kann Typ von Variant-Vergleich nicht ableiten — `var is_wolf: bool = ...` explizit typisieren). Commit 05f2d4c, auf GitHub gepusht, Drive-Backup "shadow-reich-game-v1.1-hoehle.zip".
+### Schatten-Boss alle 30 Min (Benny: Ja, 2026-12-11) — FERTIG + GETESTET
+- Schatten-Riese erscheint alle 30 Minuten im Dorf (Timer in _process). 5 Minuten vorher: Chat-Ankündigung "Boss erscheint in 5 Minuten!" + Toast. Boss: großer Wolf (2,5x), skaliert mit Spieler-Level (HP 300 + Level*50, Schaden 15 + Level*2, EXP 100 + Level*20, Münzen 40-60 + Level*5), garantierte Drops (Splitter + Trank, 50% Erz). Boss-Balken oben (HP-Anzeige) nur solange der Boss lebt. Nach dem Tod: Timer zurück, nächster Boss in 30 Min.
+- Selbst-Check: 98/98 Tests bestanden (87 aus v1.1 + 11 Boss). Main-Szene lief 600 Frames ohne Fehler. Commit a2e7af6, auf GitHub gepusht, Drive-Backup "shadow-reich-game-v1.1-boss.zip".
 - Nächster Schritt (v1.1 Rest): Quests (erste Questreihe + Tagesquests) + Kristall-Wald als eigene Map.
 
 ### Erfolge + Titel (Benny: Ja, 2026-12-11) — FERTIG + GETESTET

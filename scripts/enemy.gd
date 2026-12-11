@@ -20,6 +20,8 @@ signal died
 @export var drop_shard_chance := 0.35
 @export var drop_potion_chance := 0.20
 @export var drop_ore_chance := 0.10
+## Schatten-Herz: besonderer Boss-Drop (Quest-Item für die Questreihe)
+@export var drop_heart_chance := 0.0
 
 var hp := 30
 
@@ -83,5 +85,7 @@ func _die(from_node) -> void:
 			main.spawn_drop("potion", global_position + Vector2(24, 8))
 		if randf() < drop_ore_chance:
 			main.spawn_drop("ore", global_position + Vector2(-24, 8))
+		if randf() < drop_heart_chance:
+			main.spawn_drop("heart", global_position + Vector2(0, -20))
 	died.emit()
 	queue_free()
