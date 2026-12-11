@@ -96,6 +96,8 @@ func _apply_equipment_stats() -> void:
 	var armor_hp: int = 0
 	if equipment.has("armor"):
 		armor_hp = int(equipment["armor"].get("hp", 0))
+		# Upgrade-Bonus: +5 HP pro Upgrade-Stufe (+9 = +45 HP)
+		armor_hp += int(equipment["armor"].get("upgrade", 0)) * 5
 	max_hp = base_max + bonus_hp + armor_hp
 	hp = mini(hp, max_hp)
 	# Waffen-Schaden aus dem Katalog (z.B. Schatten-Großschwert +15 Schaden)
@@ -103,6 +105,8 @@ func _apply_equipment_stats() -> void:
 	var weapon_dmg: int = 0
 	if equipment.has("weapon"):
 		weapon_dmg = int(equipment["weapon"].get("dmg", 0))
+		# Upgrade-Bonus: +2 Schaden pro Upgrade-Stufe (+9 = +18 Schaden)
+		weapon_dmg += int(equipment["weapon"].get("upgrade", 0)) * 2
 	attack_damage = base_dmg + weapon_dmg
 	hp_changed.emit(hp, max_hp)
 

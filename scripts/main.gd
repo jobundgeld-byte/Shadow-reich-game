@@ -307,7 +307,15 @@ func _refresh_equipment() -> void:
 			var bonus_texts: Array[String] = []
 			for b in item.get("bonuses", []):
 				bonus_texts.append(Bonuses.text(b))
-			label.text = "%s: %s\n%s" % [slot_names[slot], item.get("name", slot), ", ".join(bonus_texts)]
+			# Upgrade-Stufe anzeigen (z.B. "Schatten-Schwert +3")
+			var up: int = int(item.get("upgrade", 0))
+			var up_text: String = " +%d" % up if up > 0 else ""
+			var stat_text: String = ""
+			if slot == "weapon":
+				stat_text = " (+%d Schaden durch Upgrade)" % (up * 2) if up > 0 else ""
+			elif slot == "armor":
+				stat_text = " (+%d HP durch Upgrade)" % (up * 5) if up > 0 else ""
+			label.text = "%s: %s%s\n%s%s" % [slot_names[slot], item.get("name", slot), up_text, ", ".join(bonus_texts), stat_text]
 		else:
 			label.text = "%s: (leer — im Shop kaufen)" % slot_names[slot]
 			label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
@@ -320,6 +328,29 @@ func _refresh_equipment() -> void:
 			var s: String = slot
 			btn.pressed.connect(func() -> void: _reroll_bonus(s))
 			row.add_child(btn)
+			# Verbessern (Waffe & Rüstung, +1 bis +9)
+			if slot == "weapon" or slot == "armor":
+				var item2: Dictionary = player.equipment[slot]
+				var cur: int = int(item2.get("upgrade", 0))
+				var up_btn := Button.new()
+				if cur >= MAX_UPGRADE:
+					up_btn.text = "MAX +9"
+					up_btn.disabled = true
+				else:
+					up_btn.text = "Verbessern +%d (%d Münzen, %d%%)" % [cur + 1, upgrade_cost(cur), upgrade_chance(cur)]
+				up_btn.custom_minimum_size = Vector2(200, 40)
+				var s2: String = slot
+				up_btn.pressed.connect(func() -> void: _upgrade_item(s2, false))
+				row.add_child(up_btn)
+				# Mit Schutz-Stein (verbraucht 1 Stein, schützt vor Abstieg)
+				var stone_btn := Button.new()
+				var stones: int = int(player.inventory.get("stone", 0))
+				stone_btn.text = "Mit Stein (%d)" % stones
+				stone_btn.custom_minimum_size = Vector2(120, 40)
+				stone_btn.disabled = stones < 1 or cur >= MAX_UPGRADE
+				var s3: String = slot
+				stone_btn.pressed.connect(func() -> void: _upgrade_item(s3, true))
+				row.add_child(stone_btn)
 		_equip_list.add_child(row)
 
 func _buy_equipment(slot: String, item_name: String, price: int, pvp: bool) -> void:
@@ -447,6 +478,76 @@ func _reroll_bonus(slot: String) -> void:
 		_show_toast("Bonus neu gewürfelt: %s" % Bonuses.text(player.equipment[slot]["bonuses"][idx]))
 		_record_quest("reroll", 1)
 		_refresh_equipment()
+
+# ===== UPGRADE +1 BIS +9 (Waffe & Rüstung) =====
+## Erfolgschance pro Stufe (von +0 auf +1 bis von +8 auf +9)
+const UPGRADE_CHANCES := [100, 95, 90, 85, 80, 70, 60, 50, 40]
+## Kosten pro Stufe (Münzen): 50 × (Stufe + 1)
+const UPGRADE_BASE_COST := 50
+const MAX_UPGRADE := 9
+
+## Upgrade-Kosten für die nächste Stufe
+func upgrade_cost(current_level: int) -> int:
+	return UPGRADE_BASE_COST * (current_level + 1)
+
+## Erfolgschance für die nächste Stufe (in %)
+func upgrade_chance(current_level: int) -> int:
+	if current_level < 0 or current_level >= UPGRADE_CHANCES.size():
+		return 0
+	return UPGRADE_CHANCES[current_level]
+
+## Item verbessern (Waffe +2 Schaden/Stufe, Rüstung +5 HP/Stufe, max +9).
+## Fehlschlag: unter +5 keine Strafe, ab +5 eine Stufe runter.
+## Mit Schutz-Stein (wird verbraucht): Fehlschlag hat keine Strafe.
+func _upgrade_item(slot: String, use_stone: bool) -> void:
+	if slot != "weapon" and slot != "armor":
+		return
+	if not player.equipment.has(slot):
+		_show_toast("Kein Item in diesem Slot!")
+		return
+	var item: Dictionary = player.equipment[slot]
+	var current: int = int(item.get("upgrade", 0))
+	if current >= MAX_UPGRADE:
+		_show_toast("%s ist schon +9 (max)!" % item.get("name", slot))
+		return
+	var cost: int = upgrade_cost(current)
+	if player.coins < cost:
+		_show_toast("Nicht genug Schatten-Münzen! (%d nötig)" % cost)
+		return
+	if use_stone:
+		if player.inventory.get("stone", 0) < 1:
+			_show_toast("Du hast keinen Schutz-Stein! (Im Shop kaufen)")
+			return
+		player.inventory["stone"] = int(player.inventory.get("stone", 0)) - 1
+		player.inventory_changed.emit(player.inventory)
+	player.coins -= cost
+	player.coins_changed.emit(player.coins)
+	var chance: int = upgrade_chance(current)
+	var roll: int = _equip_rng.randi_range(1, 100)
+	if roll <= chance:
+		# ERFOLG: eine Stufe höher
+		item["upgrade"] = current + 1
+		player.equipment[slot] = item
+		player._apply_equipment_stats()
+		player._save_equipment()
+		var stat: String = "+2 Schaden" if slot == "weapon" else "+5 HP"
+		_show_toast("ERFOLG! %s ist jetzt +%d (%s)" % [item.get("name", slot), current + 1, stat])
+		_chat_panel.add_system("Upgrade erfolgreich: %s +%d!" % [item.get("name", slot), current + 1])
+	else:
+		# FEHLSCHLAG
+		if use_stone:
+			_show_toast("FEHLSCHLAG! Aber der Schutz-Stein hat %s gerettet (bleibt +%d)." % [item.get("name", slot), current])
+			_chat_panel.add_system("Upgrade fehlgeschlagen — Schutz-Stein hat %s gerettet." % item.get("name", slot))
+		elif current >= 5:
+			item["upgrade"] = current - 1
+			player.equipment[slot] = item
+			player._apply_equipment_stats()
+			player._save_equipment()
+			_show_toast("FEHLSCHLAG! %s fällt auf +%d zurück." % [item.get("name", slot), current - 1])
+			_chat_panel.add_system("Upgrade fehlgeschlagen: %s fällt auf +%d zurück." % [item.get("name", slot), current - 1])
+		else:
+			_show_toast("FEHLSCHLAG! %s bleibt +%d (keine Strafe unter +5)." % [item.get("name", slot), current])
+	_refresh_equipment()
 
 func _build_ground() -> void:
 	var ground := Sprite2D.new()

@@ -849,6 +849,43 @@ func _run() -> void:
 	_check(main_node._forest_crystals.is_empty(), "Wald: Kristalle weg nach Verlassen")
 	_check(main_node._forest_gate_sprite.visible, "Wald: Wald-Tor wieder sichtbar")
 
+	# ===== UPGRADE +1 BIS +9 =====
+	_check(main_node.upgrade_cost(0) == 50, "Upgrade: Kosten +0→+1 = 50 Münzen")
+	_check(main_node.upgrade_cost(8) == 450, "Upgrade: Kosten +8→+9 = 450 Münzen")
+	_check(main_node.upgrade_chance(0) == 100, "Upgrade: Chance +0→+1 = 100%")
+	_check(main_node.upgrade_chance(8) == 40, "Upgrade: Chance +8→+9 = 40%")
+	_check(main_node.MAX_UPGRADE == 9, "Upgrade: Max-Stufe ist +9")
+	# Waffe +0→+1 (100% Chance, immer Erfolg)
+	player.equipment["weapon"] = {"name": "Schatten-Schwert", "bonuses": [{"id": "crit", "value": 5}], "dmg": 0, "upgrade": 0}
+	player._apply_equipment_stats()
+	var dmg_up: int = player.attack_damage
+	player.coins = 500
+	player.coins_changed.emit(player.coins)
+	main_node._upgrade_item("weapon", false)
+	_check(int(player.equipment["weapon"].get("upgrade", 0)) == 1, "Upgrade: Waffe ist jetzt +1")
+	_check(player.attack_damage == dmg_up + 2, "Upgrade: +1 gibt +2 Schaden (%d → %d)" % [dmg_up, player.attack_damage])
+	_check(player.coins == 450, "Upgrade: +1 kostet 50 Münzen (450 übrig)")
+	# Rüstung +0→+1 (100% Chance, immer Erfolg, +5 HP)
+	player.equipment["armor"] = {"name": "Schatten-Rüstung", "bonuses": [{"id": "crit", "value": 5}], "hp": 0, "upgrade": 0}
+	player._apply_equipment_stats()
+	var hp_up: int = player.max_hp
+	main_node._upgrade_item("armor", false)
+	_check(int(player.equipment["armor"].get("upgrade", 0)) == 1, "Upgrade: Rüstung ist jetzt +1")
+	_check(player.max_hp == hp_up + 5, "Upgrade: +1 Rüstung gibt +5 HP (%d → %d)" % [hp_up, player.max_hp])
+	# Mit Schutz-Stein: Stein wird verbraucht
+	player.inventory["stone"] = 1
+	player.inventory_changed.emit(player.inventory)
+	main_node._upgrade_item("weapon", true)
+	_check(int(player.inventory.get("stone", 0)) == 0, "Upgrade: Schutz-Stein wurde verbraucht")
+	_check(int(player.equipment["weapon"].get("upgrade", 0)) == 2, "Upgrade: Waffe mit Stein ist jetzt +2")
+	# Max +9: kein weiteres Upgrade
+	player.equipment["weapon"]["upgrade"] = 9
+	player._apply_equipment_stats()
+	var coins_max: int = player.coins
+	main_node._upgrade_item("weapon", false)
+	_check(int(player.equipment["weapon"].get("upgrade", 0)) == 9, "Upgrade: +9 ist das Maximum (kein +10)")
+	_check(player.coins == coins_max, "Upgrade: Max-Upgrade kostet nichts")
+
 	# --- Ergebnis ---
 	if _failures.is_empty():
 		print("=== ALLE TESTS BESTANDEN ===")
