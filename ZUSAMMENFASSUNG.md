@@ -1,6 +1,6 @@
 # Shadow-Reich: Brudis Welt — Zusammenfassung (Stand: 11.12.2026)
 
-**Version:** 1.5 (Groß wie Metin2) — **287 von 287 Tests bestanden**
+**Version:** 1.5 (Groß wie Metin2 + Kristall-Wald) — **302 von 302 Tests bestanden**
 **Engine:** Godot 4.3 (kostenlos) — **GitHub:** https://github.com/jobundgeld-byte/Shadow-reich-game
 **Rechtssicher:** Alles eigene Namen/Designs, kein Metin2-Copy. Hinweis im Spiel: „Eigenständiges Spiel. Nicht verbunden mit, nicht gesponsert von, nicht genehmigt von WEBZEN oder Gameforge."
 
@@ -23,7 +23,10 @@
 | Schatten-Wolf | 55 | 10 | 22 | 2–5 | Splitter 45%, Trank 25%, Erz 15% |
 | Schatten-Kristall | 50 | — | 25 | 5–10 | Respawn nach 30 s |
 | Schatten-Riese (Boss, alle 30 Min im Dorf) | 300 + Level×50 | 15 + Level×2 | 100 + Level×20 | 40–60 + Level×5 | **Schatten-Herz garantiert** (Quest-Item) + Splitter/Trank/Erz |
+| Wald-Riese (Boss, im Kristall-Wald) | 200 + Level×30 | 12 + Level | 80 + Level×10 | 30–50 | **Schatten-Herz garantiert** (Quest-Item) |
 | Höhlen-Boss (alle 10 Etagen) | Wolf ×5 HP, ×2 Schaden | — | ×10 | ×5 | — |
+
+**Kristall-Wald (eigene Map):** Eigenes Tor im Nordosten (grünes Tor). 5 Schatten-Kristalle, 6 Schleime + 4 Wölfe, **Wald-Riese** (Boss, respawnt nach 60 s, zählt für Boss-Quests + Gilden-EXP) und ein **Wald-Händler** (Händler-Zelt: Heiltrank 10, Starker Heiltrank 25, Splitter kaufen 10, Erz kaufen 20 Münzen). „Dorf"-Button zum Zurückgehen.
 | Rivalen (Arena, 3 Stück) | 100 + Level×10 | 10 + Level | — | 5–12 | Splitter/Trank/Erz |
 
 ## 3. Klassen (4, wählbar am Start)
@@ -131,4 +134,4 @@ Kristall-Zerstörer (10 Kristalle), Wolf-Jäger (50 Wölfe), Schleim-Jäger (25 
 
 ---
 
-**Gesamt:** 287/287 Tests bestanden. Alle Features getestet, auf GitHub + Google Drive gesichert.
+**Gesamt:** 302/302 Tests bestanden. Alle Features getestet, auf GitHub + Google Drive gesichert.
