@@ -88,11 +88,22 @@ func equip(slot: String, item: Dictionary) -> void:
 	_save_equipment()
 
 ## Leben-Bonus (max_hp) aus der Ausrüstung anwenden (ohne HP zu überfüllen)
+## + Waffen-Schaden (dmg) aus dem Katalog + Rüstungs-HP (hp) aus dem Katalog
 func _apply_equipment_stats() -> void:
 	var bonus_hp: int = Bonuses.total(get_all_bonuses(), "max_hp")
 	var base_max: int = int(GameClasses.get_def(class_id)["max_hp"]) + (level - 1) * 15
-	max_hp = base_max + bonus_hp
+	# Rüstungs-HP aus dem Katalog (z.B. Schatten-Stahl +40 HP)
+	var armor_hp: int = 0
+	if equipment.has("armor"):
+		armor_hp = int(equipment["armor"].get("hp", 0))
+	max_hp = base_max + bonus_hp + armor_hp
 	hp = mini(hp, max_hp)
+	# Waffen-Schaden aus dem Katalog (z.B. Schatten-Großschwert +15 Schaden)
+	var base_dmg: int = int(GameClasses.get_def(class_id)["damage"]) + (level - 1) * 3
+	var weapon_dmg: int = 0
+	if equipment.has("weapon"):
+		weapon_dmg = int(equipment["weapon"].get("dmg", 0))
+	attack_damage = base_dmg + weapon_dmg
 	hp_changed.emit(hp, max_hp)
 
 func _save_equipment() -> void:
@@ -148,6 +159,9 @@ func set_class(p_class_id: String) -> void:
 	_skill_timer = 0.0
 	_skill2_timer = 0.0
 	_heal_timer = 0.0
+	# Ausrüstung neu anwenden (Waffen-Schaden + Rüstungs-HP aus dem Katalog)
+	_apply_equipment_stats()
+	hp = max_hp
 	hp_changed.emit(hp, max_hp)
 
 ## Klassen-Skill benutzen. Gibt false zurück, wenn der Skill noch abkühlt.
@@ -391,12 +405,15 @@ func take_damage(amount: int, _from) -> void:
 		global_position = Vector2(640, 600)
 		hp_changed.emit(hp, max_hp)
 
+const MAX_LEVEL := 100
+
 func gain_exp(amount: int) -> void:
 	# EXP-Bonus aus der Ausrüstung
 	var exp_bonus: int = Bonuses.total(get_all_bonuses(), "exp")
 	amount = int(round(float(amount) * (1.0 + float(exp_bonus) / 100.0)))
 	exp += amount
-	while exp >= exp_needed:
+	# Level-Cap 100 (das Spiel geht bis Level 100)
+	while exp >= exp_needed and level < MAX_LEVEL:
 		exp -= exp_needed
 		level += 1
 		exp_needed = 100 + (level - 1) * 50

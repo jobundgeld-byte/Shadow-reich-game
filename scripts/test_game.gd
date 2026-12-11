@@ -355,6 +355,11 @@ func _run() -> void:
 
 	# ===== 4 KLASSEN (Benny: Ja) =====
 	GameClasses.clear()
+	# Saubere Basis-Stats: Level 1 + Waffe ohne Max-HP/Schaden-Bonus (sonst verfälscht Ausrüstung die Werte)
+	player.level = 1
+	player.exp = 0
+	player.equipment = {"weapon": {"name": "Schatten-Schwert", "bonuses": [{"id": "crit", "value": 5}]}}
+	player._apply_equipment_stats()
 	_check(GameClasses.load_class_id().is_empty(), "Klassen: Am Anfang keine Klasse gespeichert")
 	# Krieger
 	main_node._apply_class("krieger")
@@ -372,9 +377,11 @@ func _run() -> void:
 	main_node._apply_class("heiler")
 	_check(player.max_hp == 100 and player.attack_damage == 10, "Klassen: Heiler-Stats (HP 100, DMG 10)")
 	# Skills (BALANCE: PvM + PvP, alles skaliert, kein hartes Unverwundbar)
-	# Für saubere Werte: Level auf 1 zurücksetzen, dann Klasse neu wählen
+	# Für saubere Werte: Level auf 1 + Ausrüstung ohne Max-HP-Bonus zurücksetzen
 	player.level = 1
 	player.exp = 0
+	player.equipment = {"weapon": {"name": "Schatten-Schwert", "bonuses": [{"id": "crit", "value": 5}]}}
+	player._apply_equipment_stats()
 	# Heiler: Heilung skaliert (Level 1, Max-HP 100): 30+5+25 = 60
 	main_node._apply_class("heiler")
 	player.hp = 30
@@ -634,7 +641,7 @@ func _run() -> void:
 	# ===== HAUPTSTORY (Lvl 1–99) =====
 	_check(Quests.DEFS.has("story1") and Quests.DEFS.has("story10"), "Story: 10 Hauptstory-Quests definiert")
 	_check(Quests.DEFS["story10"]["min_level"] == 90, "Story: Finale ab Level 90")
-	_check(Quests.DEFS["story10"]["reward_item"] == "shop_key", "Story: Finale belohnt mit Schlüssel zum Item-Shop")
+	_check(Quests.DEFS["story10"]["reward_coins"] == 500, "Story: Story 10 gibt +500 Münzen (Zwischenquest)")
 	_check(Quests.DEFS["story10"]["reward_coins"] == 500, "Story: Finale gibt +500 Münzen")
 	# Story-Kette: story2 braucht story1
 	_check(Quests.DEFS["story2"]["needs"] == "story1", "Story: Kette story2 braucht story1")
@@ -749,6 +756,68 @@ func _run() -> void:
 	# Ausloggen
 	main_node._admin_logout()
 	_check(not main_node._admin.is_admin, "Admin: Nach Ausloggen kein Admin mehr")
+
+	# ===== GROSSER KATALOG (55+ Items, wie bei einem großen MMORPG) =====
+	_check(EquipmentCatalog.total_count() >= 55, "Katalog: Mindestens 55 Items (%d)" % EquipmentCatalog.total_count())
+	_check(EquipmentCatalog.WEAPONS.size() == 20, "Katalog: 20 Waffen (4 Klassen × 5 Stufen)")
+	_check(EquipmentCatalog.ARMORS.size() == 10, "Katalog: 10 Rüstungen (Lvl 1–90)")
+	_check(EquipmentCatalog.ACCESSORIES.size() == 25, "Katalog: 25 Accessoires (5 Slots × 5 Stufen)")
+	_check(EquipmentCatalog.weapons_for_class("krieger").size() == 5, "Katalog: 5 Krieger-Waffen")
+	_check(EquipmentCatalog.accessories_for_slot("helmet").size() == 5, "Katalog: 5 Helme")
+	# Katalog kaufen: Krieger-Waffe Stufe 2 (Lvl 20, +5 Schaden)
+	player.level = 20
+	player.coins = 1000
+	player.coins_changed.emit(player.coins)
+	var w2: Dictionary = EquipmentCatalog.weapons_for_class("krieger")[1]
+	_check(w2["name"] == "Schatten-Säbel", "Katalog: Krieger-Stufe-2 ist Schatten-Säbel")
+	main_node._buy_catalog_item("weapon", w2)
+	_check(player.equipment["weapon"]["name"] == "Schatten-Säbel", "Katalog: Schatten-Säbel ausgerüstet")
+	_check(int(player.equipment["weapon"].get("dmg", 0)) == 5, "Katalog: Säbel gibt +5 Schaden")
+	_check(player.attack_damage >= 5, "Katalog: Angriffsschaden mit Säbel erhöht (%d)" % player.attack_damage)
+	# Katalog kaufen: Rüstung Stufe 3 (Lvl 20, +20 HP)
+	var a3: Dictionary = EquipmentCatalog.armors()[2]
+	main_node._buy_catalog_item("armor", a3)
+	_check(player.equipment["armor"]["name"] == "Schatten-Platte", "Katalog: Schatten-Platte ausgerüstet")
+	_check(int(player.equipment["armor"].get("hp", 0)) == 20, "Katalog: Platte gibt +20 HP")
+	# Katalog kaufen: Helm (neuer Slot)
+	var h1: Dictionary = EquipmentCatalog.accessories_for_slot("helmet")[0]
+	main_node._buy_catalog_item("helmet", h1)
+	_check(player.equipment.has("helmet"), "Katalog: Helm-Slot neu (Helm ausgerüstet)")
+	_check(player.equipment["helmet"]["name"] == "Schatten-Helm", "Katalog: Schatten-Helm ausgerüstet")
+	# Katalog: Unter Level gesperrt (Lvl 80 Waffe bei Level 20)
+	var w5: Dictionary = EquipmentCatalog.weapons_for_class("krieger")[4]
+	var coins_cat: int = player.coins
+	main_node._buy_catalog_item("weapon", w5)
+	_check(player.equipment["weapon"]["name"] == "Schatten-Säbel", "Katalog: Lvl-80-Waffe bei Level 20 gesperrt")
+	_check(player.coins == coins_cat, "Katalog: Gesperrter Kauf kostet nichts")
+	# Katalog-Panel öffnet sich
+	main_node._toggle_catalog()
+	_check(main_node._catalog_panel.visible, "Katalog: Panel öffnet sich")
+
+	# ===== LEVEL 100 + STORY BIS 100 =====
+	_check(ShadowPlayer.MAX_LEVEL == 100, "Level: Max-Level ist 100")
+	_check(Quests.DEFS.has("story13"), "Story: Finale story13 bis Level 100 definiert")
+	_check(Quests.DEFS["story13"]["min_level"] == 100, "Story: Finale ab Level 100")
+	_check(Quests.DEFS["story13"]["event"] == "boss", "Story: Finale = 5x Boss besiegen")
+	_check(Quests.DEFS["story13"]["reward_item"] == "shop_key", "Story: Finale belohnt mit Schlüssel")
+	_check(Quests.DEFS["story13"]["reward_coins"] == 1000, "Story: Finale gibt +1000 Münzen")
+	# Level-Cap: Bei Level 100 kein weiteres Level-Up
+	player.level = 100
+	player.exp = 0
+	player.exp_needed = 100 + 99 * 50
+	player.gain_exp(99999)
+	_check(player.level == 100, "Level: Cap 100 — kein Level-Up über 100 (Level %d)" % player.level)
+
+	# ===== FARM-NEBENQUESTS =====
+	_check(Quests.DEFS.has("side_farm1") and Quests.DEFS.has("side_farm6"), "Farmen: 6 Farm-Nebenquests definiert")
+	_check(Quests.DEFS["side_farm1"]["category"] == "Farmen", "Farmen: Kategorie Farmen")
+	_check(Quests.DEFS["side_farm6"]["target"] == 10, "Farmen: Boss-Jäger = 10x Boss")
+	main_node._quests.clear_all()
+	main_node._quests.record("shard", 50)
+	_check(main_node._quests.is_done("side_farm1"), "Farmen: Splitter-Jäger fertig nach 50 Splittern")
+
+	# ===== ITEM-SHOP ERWEITERT (12 Items) =====
+	_check(main_node.ITEMSHOP_ITEMS.size() >= 12, "Item-Shop: Mindestens 12 Echtgeld-Items (%d)" % main_node.ITEMSHOP_ITEMS.size())
 
 	# --- Ergebnis ---
 	if _failures.is_empty():

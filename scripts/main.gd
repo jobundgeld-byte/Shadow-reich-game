@@ -100,6 +100,10 @@ const RIVAL_NAMES := ["Rot-Krieger", "Violett-Magier", "Grün-Klinge"]
 @onready var _equip_close: Button = $UI/EquipPanel/VBox/CloseButton
 @onready var _buy_armor: Button = $UI/ShopPanel/VBox/ArmorRow/BuyArmorButton
 @onready var _buy_amulet: Button = $UI/ShopPanel/VBox/AmuletRow/BuyAmuletButton
+@onready var _catalog_button: Button = $UI/ShopPanel/VBox/CatalogButton
+@onready var _catalog_panel: Panel = $UI/CatalogPanel
+@onready var _catalog_list: VBoxContainer = $UI/CatalogPanel/VBox/CatalogList
+@onready var _catalog_close: Button = $UI/CatalogPanel/VBox/CloseButton
 
 const PRICE_ARMOR := 100
 const PRICE_AMULET := 80
@@ -166,13 +170,20 @@ var _admin := Admin.new()
 @onready var _admin_logout_button: Button = $UI/AdminPanel/VBox/AdminLogoutButton
 @onready var _admin_close: Button = $UI/AdminPanel/VBox/CloseButton
 
-# Item-Shop (Echtgeld-Katalog): id, name, preis, belohnung {type, amount/item}
+# Item-Shop (Echtgeld-Katalog, wie bei einem großen MMORPG — Kategorien: Pakete, Münzen, Aufwertung, VIP, Aussehen)
 const ITEMSHOP_ITEMS := [
 	{"id": "starter", "name": "Starter-Paket", "price": "0,99 €", "desc": "500 Münzen + Schatten-Schwert", "reward_coins": 500, "reward_item": ""},
 	{"id": "coins_small", "name": "1000 Schatten-Münzen", "price": "1,99 €", "desc": "1000 Münzen für Shop & Werkbank", "reward_coins": 1000, "reward_item": ""},
 	{"id": "coins_big", "name": "3000 Schatten-Münzen", "price": "4,99 €", "desc": "3000 Münzen für Shop & Werkbank", "reward_coins": 3000, "reward_item": ""},
+	{"id": "coins_huge", "name": "10000 Schatten-Münzen", "price": "9,99 €", "desc": "10000 Münzen für Shop & Werkbank", "reward_coins": 10000, "reward_item": ""},
 	{"id": "stone_pack", "name": "Schutz-Stein", "price": "2,99 €", "desc": "1 Schutz-Stein (schützt beim Verbessern)", "reward_coins": 0, "reward_item": "stone"},
+	{"id": "stone_pack5", "name": "5x Schutz-Stein", "price": "9,99 €", "desc": "5 Schutz-Steine (schützen beim Verbessern)", "reward_coins": 0, "reward_item": "stone", "reward_amount": 5},
 	{"id": "pet", "name": "Mini-Shadow Pet", "price": "4,99 €", "desc": "Kleiner Schatten-Kater als Begleiter (+500 Münzen)", "reward_coins": 500, "reward_item": ""},
+	{"id": "exp_ring", "name": "EXP-Ring (7 Tage)", "price": "4,99 €", "desc": "+50% EXP für 7 Tage (+1000 Münzen)", "reward_coins": 1000, "reward_item": ""},
+	{"id": "thief_glove", "name": "Diebes-Handschuh (7 Tage)", "price": "2,99 €", "desc": "Doppelte Drop-Chance für 7 Tage (+500 Münzen)", "reward_coins": 500, "reward_item": ""},
+	{"id": "vip_pass", "name": "Brudi-Pass (30 Tage)", "price": "4,99 €", "desc": "Täglich 100 Münzen, +20% EXP, exklusives Pet (+1000 Münzen)", "reward_coins": 1000, "reward_item": ""},
+	{"id": "king_pass", "name": "Schatten-König-Pass (30 Tage)", "price": "9,99 €", "desc": "Alles vom Brudi-Pass + täglich 1 Schutz-Stein + VIP-Abzeichen (+3000 Münzen)", "reward_coins": 3000, "reward_item": "stone"},
+	{"id": "skin", "name": "Brudi-Rüstung (Skin)", "price": "9,99 €", "desc": "Exklusive goldene Rüstung (nur Aussehen, +1000 Münzen)", "reward_coins": 1000, "reward_item": ""},
 ]
 
 var _achievements := Achievements.new()
@@ -264,8 +275,8 @@ func _toggle_equipment() -> void:
 func _refresh_equipment() -> void:
 	for child in _equip_list.get_children():
 		child.queue_free()
-	var slot_names := {"weapon": "Waffe", "armor": "Rüstung", "amulet": "Amulett"}
-	for slot in ["weapon", "armor", "amulet"]:
+	var slot_names := {"weapon": "Waffe", "armor": "Rüstung", "amulet": "Amulett", "helmet": "Helm", "boots": "Stiefel", "shield": "Schild", "ring": "Ring", "necklace": "Kette"}
+	for slot in ["weapon", "armor", "amulet", "helmet", "boots", "shield", "ring", "necklace"]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		var label := Label.new()
@@ -309,6 +320,97 @@ func _buy_equipment(slot: String, item_name: String, price: int, pvp: bool) -> v
 	var bonus_str: String = ", ".join(bonus_texts)
 	_show_toast("%s gekauft! Boni: %s" % [item_name, bonus_str])
 	_chat_panel.add_system("Neue Ausrüstung: %s (%s)" % [item_name, bonus_str])
+
+# ===== AUSRÜSTUNGS-KATALOG (55+ Items in Stufen) =====
+func _toggle_catalog() -> void:
+	_catalog_panel.visible = not _catalog_panel.visible
+	_shop_panel.visible = false
+	if _catalog_panel.visible:
+		_refresh_catalog()
+
+func _refresh_catalog() -> void:
+	for child in _catalog_list.get_children():
+		child.queue_free()
+	# Waffen (nur eigene Klasse, 5 Stufen)
+	_add_catalog_section("Waffen (%s)" % GameClasses.get_def(player.class_id)["name"])
+	for w in EquipmentCatalog.weapons_for_class(player.class_id):
+		_add_catalog_row("weapon", w, "Schaden +%d" % int(w["dmg"]))
+	# Rüstung (10 Stufen)
+	_add_catalog_section("Rüstung")
+	for a in EquipmentCatalog.armors():
+		_add_catalog_row("armor", a, "HP +%d" % int(a["hp"]))
+	# Accessoires (Helm, Stiefel, Schild, Ring, Kette — je 5 Stufen)
+	for slot in ["helmet", "boots", "shield", "ring", "necklace"]:
+		var slot_name: String = str({"helmet": "Helm", "boots": "Stiefel", "shield": "Schild", "ring": "Ring", "necklace": "Kette"}.get(slot, slot))
+		_add_catalog_section(slot_name)
+		for acc in EquipmentCatalog.accessories_for_slot(slot):
+			_add_catalog_row(slot, acc, "")
+
+func _add_catalog_section(title: String) -> void:
+	var label := Label.new()
+	label.add_theme_font_size_override("font_size", 19)
+	label.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
+	label.text = title
+	_catalog_list.add_child(label)
+
+func _add_catalog_row(slot: String, item: Dictionary, stat_text: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var label := Label.new()
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", 16)
+	var min_lvl: int = int(item["min_level"])
+	var price: int = int(item["price"])
+	var locked: bool = player.level < min_lvl
+	var afford: bool = player.coins >= price
+	label.text = "%s (Lvl %d) — %d Münzen%s%s" % [
+		item["name"], min_lvl, price,
+		(" | " + stat_text) if stat_text != "" else "",
+		" | %d Boni" % int(item["bonuses"])]
+	if locked or not afford:
+		label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
+	row.add_child(label)
+	var btn := Button.new()
+	btn.text = "Kaufen"
+	btn.custom_minimum_size = Vector2(90, 36)
+	btn.disabled = locked or not afford
+	var it: Dictionary = item
+	var sl: String = slot
+	btn.pressed.connect(func() -> void: _buy_catalog_item(sl, it))
+	row.add_child(btn)
+	_catalog_list.add_child(row)
+
+## Katalog-Item kaufen: Münzen abziehen, mit zufälligen Boni + Katalog-Stats ausrüsten
+func _buy_catalog_item(slot: String, item: Dictionary) -> void:
+	var price: int = int(item["price"])
+	var min_lvl: int = int(item["min_level"])
+	if player.level < min_lvl:
+		_show_toast("Du brauchst Level %d für %s!" % [min_lvl, item["name"]])
+		return
+	if player.coins < price:
+		_show_toast("Nicht genug Schatten-Münzen! (%d nötig)" % price)
+		return
+	player.coins -= price
+	player.coins_changed.emit(player.coins)
+	var is_pvp: bool = slot == "amulet" or slot == "ring" or slot == "necklace"
+	var bonuses: Array = []
+	for i in int(item["bonuses"]):
+		bonuses.append(Bonuses.random_bonus(_equip_rng, is_pvp))
+	var eq: Dictionary = {"name": item["name"], "bonuses": bonuses}
+	if item.has("dmg"):
+		eq["dmg"] = int(item["dmg"])
+	if item.has("hp"):
+		eq["hp"] = int(item["hp"])
+	player.equip(slot, eq)
+	if slot == "armor":
+		_record_quest("buy_armor", 1)
+	var bonus_texts: Array[String] = []
+	for b in bonuses:
+		bonus_texts.append(Bonuses.text(b))
+	_show_toast("%s gekauft! Boni: %s" % [item["name"], ", ".join(bonus_texts)])
+	_chat_panel.add_system("Neue Ausrüstung: %s (%s)" % [item["name"], ", ".join(bonus_texts)])
+	_refresh_catalog()
 
 func _reroll_bonus(slot: String) -> void:
 	if player.coins < REROLL_COST:
@@ -981,7 +1083,7 @@ func _redeem_with_key(item: Dictionary) -> void:
 		player.add_coins(coins)
 	var reward_item: String = item.get("reward_item", "")
 	if reward_item != "":
-		player.add_item(reward_item, 1)
+		player.add_item(reward_item, int(item.get("reward_amount", 1)))
 	_show_toast("Schlüssel benutzt! Du hast '%s' gratis bekommen!" % item["name"])
 	_chat_panel.add_system("Schlüssel eingelöst: %s (gratis aus dem Item-Shop)!" % item["name"])
 	_refresh_itemshop()
@@ -1319,6 +1421,8 @@ func _connect_ui() -> void:
 	_equip_close.pressed.connect(_toggle_equipment)
 	_buy_armor.pressed.connect(func() -> void: _buy_equipment("armor", "Schatten-Rüstung", PRICE_ARMOR, false))
 	_buy_amulet.pressed.connect(func() -> void: _buy_equipment("amulet", "Schatten-Amulett", PRICE_AMULET, true))
+	_catalog_button.pressed.connect(_toggle_catalog)
+	_catalog_close.pressed.connect(_toggle_catalog)
 	_equip_rng.randomize()
 	# Schatten-Arena + Handel
 	_enter_arena_button.pressed.connect(_enter_arena)
