@@ -670,6 +670,45 @@ func _run() -> void:
 	main_node._toggle_itemshop()
 	_check(main_node._itemshop_panel.visible, "Item-Shop: Panel öffnet sich")
 
+	# ===== GILDEN-SYSTEM =====
+	# Gilde zurücksetzen (aus Vortest), dann neu gründen
+	main_node._guilds.clear_all()
+	_check(not main_node._guilds.has_guild(), "Gilde: Am Anfang keine Gilde")
+	# Gründen kostet 100 Münzen — erst genug Münzen geben
+	player.coins = 150
+	player.coins_changed.emit(player.coins)
+	main_node._guild_name_input.text = "Schatten-Legion"
+	main_node._create_guild()
+	_check(main_node._guilds.has_guild(), "Gilde: Gilde gegründet")
+	_check(main_node._guilds.guild_name == "Schatten-Legion", "Gilde: Name ist Schatten-Legion")
+	_check(player.coins == 50, "Gilde: Gründen kostet 100 Münzen (150 -> %d)" % player.coins)
+	_check(main_node._guilds.guild_level == 1, "Gilde: Start-Level 1")
+	_check(main_node._guilds.members().size() == 4, "Gilde: 4 Mitglieder (Gründer + 3 NPCs)")
+	# Gilden-EXP: Kill = +1, Quest = +10, Boss = +50
+	main_node._guild_add_exp(1)
+	_check(main_node._guilds.guild_exp == 1, "Gilde: Kill gibt +1 Gilden-EXP")
+	main_node._guild_add_exp(99)
+	_check(main_node._guilds.guild_level == 2, "Gilde: Level-Up bei 100 EXP (Level %d)" % main_node._guilds.guild_level)
+	_check(main_node._guilds.guild_exp == 0, "Gilde: EXP nach Level-Up zurückgesetzt (0)")
+	# Gilden-Chat: Nachricht senden + NPC antwortet manchmal
+	main_node._guilds.add_chat("Du", "Hallo Gilde!")
+	_check(main_node._guilds.chat_lines().size() >= 2, "Gilde: Chat-Nachricht gespeichert")
+	var npc_msg: String = main_node._guilds.npc_message()
+	_check(":" in npc_msg, "Gilde: NPC-Mitglied schreibt im Chat")
+	# Turnier: Nur Sonntag. Heute ist Freitag (11.12.2026) -> nicht verfügbar
+	_check(not main_node._guilds.is_sunday(), "Gilde: Heute ist kein Sonntag (11.12.2026 = Freitag)")
+	_check(not main_node._guilds.tournament_available(), "Gilde: Turnier heute nicht verfügbar")
+	# Turnier-Sieg manuell testen (complete_tournament)
+	main_node._guilds.complete_tournament()
+	_check(main_node._guilds.tournament_wins == 1, "Gilde: Turnier-Sieg gezählt (1)")
+	# Gilden-Panel öffnet sich
+	main_node._toggle_guild()
+	_check(main_node._guild_panel.visible, "Gilde: Panel öffnet sich")
+	_check(main_node._guild_info.text.contains("Schatten-Legion"), "Gilde: Panel zeigt Gilden-Namen")
+	# Gilde verlassen
+	main_node._leave_guild()
+	_check(not main_node._guilds.has_guild(), "Gilde: Nach Verlassen keine Gilde mehr")
+
 	# --- Ergebnis ---
 	if _failures.is_empty():
 		print("=== ALLE TESTS BESTANDEN ===")

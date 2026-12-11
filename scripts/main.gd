@@ -135,6 +135,22 @@ var _prev_item_counts := {}
 @onready var _itemshop_close: Button = $UI/ItemShopPanel/VBox/CloseButton
 # Spezial-Attacke (Skill 2, ab Level 5)
 @onready var _skill2_button: Button = $UI/Skill2Button
+# Gilden-System
+var _guilds := Guilds.new()
+var _tournament_active := false
+var _tournament_rivals := 0
+@onready var _guild_button: Button = $UI/GuildButton
+@onready var _guild_panel: Panel = $UI/GuildPanel
+@onready var _guild_info: Label = $UI/GuildPanel/VBox/GuildInfoLabel
+@onready var _guild_name_input: LineEdit = $UI/GuildPanel/VBox/CreateRow/GuildNameInput
+@onready var _create_guild_button: Button = $UI/GuildPanel/VBox/CreateRow/CreateGuildButton
+@onready var _tournament_label: Label = $UI/GuildPanel/VBox/TournamentLabel
+@onready var _tournament_button: Button = $UI/GuildPanel/VBox/TournamentButton
+@onready var _guild_chat_label: Label = $UI/GuildPanel/VBox/GuildChatLabel
+@onready var _guild_chat_input: LineEdit = $UI/GuildPanel/VBox/ChatRow/GuildChatInput
+@onready var _guild_chat_send: Button = $UI/GuildPanel/VBox/ChatRow/GuildChatSend
+@onready var _leave_guild_button: Button = $UI/GuildPanel/VBox/LeaveGuildButton
+@onready var _guild_close: Button = $UI/GuildPanel/VBox/CloseButton
 
 # Item-Shop (Echtgeld-Katalog): id, name, preis, belohnung {type, amount/item}
 const ITEMSHOP_ITEMS := [
@@ -419,7 +435,7 @@ func _spawn_enemies() -> void:
 		var slime = ENEMY_SCENE.instantiate()
 		slime.position = pos
 		add_child(slime)
-		slime.died.connect(func() -> void: _unlock_check(_achievements.record("slimes", 1)); _record_quest("slime", 1); _record_damage())
+		slime.died.connect(func() -> void: _unlock_check(_achievements.record("slimes", 1)); _record_quest("slime", 1); _record_damage(); _guild_add_exp(1))
 	# Wölfe im Kristall-Wald (Osten, stärker)
 	var wolf_spots := [
 		Vector2(1400, 300), Vector2(1520, 520), Vector2(1450, 900),
@@ -429,7 +445,7 @@ func _spawn_enemies() -> void:
 		var wolf = WOLF_SCENE.instantiate()
 		wolf.position = pos
 		add_child(wolf)
-		wolf.died.connect(func() -> void: _unlock_check(_achievements.record("wolves", 1)); _record_quest("wolf", 1); _record_damage())
+		wolf.died.connect(func() -> void: _unlock_check(_achievements.record("wolves", 1)); _record_quest("wolf", 1); _record_damage(); _guild_add_exp(1))
 
 func _spawn_crystal() -> void:
 	var crystal = CRYSTAL_SCENE.instantiate()
@@ -550,6 +566,7 @@ func _spawn_cave_enemy(scene: PackedScene, rng: RandomNumberGenerator, hp_mult: 
 			_unlock_check(_achievements.record("slimes", 1))
 			_record_quest("slime", 1)
 		_record_damage()
+		_guild_add_exp(1)
 		_on_cave_enemy_died(enemy)
 	)
 
@@ -661,6 +678,20 @@ func _spawn_rivals() -> void:
 func on_rival_died(rival: Node, pos: Vector2) -> void:
 	_rivals.erase(rival)
 	_record_quest("rival", 1)
+	_guild_add_exp(1)
+	# Gilden-Turnier (Sonntag): 10 Rivalen = Turnier-Sieg
+	if _tournament_active:
+		_tournament_rivals += 1
+		if _tournament_rivals >= 10:
+			_tournament_active = false
+			_tournament_rivals = 0
+			_guilds.complete_tournament()
+			player.add_coins(200)
+			_show_toast("TURNIER GEWONNEN! Gilde '%s' hat den Sonntag gewonnen! +200 Münzen!" % _guilds.guild_name)
+			_chat_panel.add_system("TURNIER GEWONNEN! Gilde '%s' gewinnt das Sonntags-Turnier! +200 Münzen!" % _guilds.guild_name)
+			_guilds.add_chat("System", "TURNIER GEWONNEN! Wir sind die Besten!")
+		elif _guild_panel.visible:
+			_refresh_guild()
 	player.add_coins(rival.coins_min + _equip_rng.randi_range(0, rival.coins_max - rival.coins_min))
 	spawn_drop(["shard", "potion", "ore"][randi() % 3], pos)
 	_show_toast("%s besiegt! PvP-Sieg." % rival.rival_name)
@@ -722,6 +753,7 @@ func _toggle_quests() -> void:
 	_trade_panel.visible = false
 	_workbench_panel.visible = false
 	_itemshop_panel.visible = false
+	_guild_panel.visible = false
 	if _quest_panel.visible:
 		_refresh_quests()
 
@@ -796,6 +828,7 @@ func _record_quest(event: String, amount: int = 1) -> void:
 		var def: Dictionary = Quests.DEFS[qid]
 		_show_toast("Quest fertig: %s — Belohnung abholen!" % def["title"])
 		_chat_panel.add_system("Quest fertig: %s — hol dir die Belohnung bei QUESTS ab!" % def["title"])
+		_guild_add_exp(10)
 
 ## Gesamt-Schaden seit letztem Mal an die Waffen-Quest melden
 var _last_damage := 0
@@ -829,6 +862,7 @@ func _toggle_workbench() -> void:
 	_trade_panel.visible = false
 	_quest_panel.visible = false
 	_itemshop_panel.visible = false
+	_guild_panel.visible = false
 	if _workbench_panel.visible:
 		_refresh_workbench()
 
@@ -889,6 +923,7 @@ func _toggle_itemshop() -> void:
 	_trade_panel.visible = false
 	_quest_panel.visible = false
 	_workbench_panel.visible = false
+	_guild_panel.visible = false
 	if _itemshop_panel.visible:
 		_refresh_itemshop()
 
@@ -932,6 +967,133 @@ func _redeem_with_key(item: Dictionary) -> void:
 	_chat_panel.add_system("Schlüssel eingelöst: %s (gratis aus dem Item-Shop)!" % item["name"])
 	_refresh_itemshop()
 
+# ===== GILDEN-SYSTEM =====
+func _toggle_guild() -> void:
+	_guild_panel.visible = not _guild_panel.visible
+	_ideas_panel.visible = false
+	_shop_panel.visible = false
+	_inventory_panel.visible = false
+	_chat_panel.visible = false
+	_ach_panel.visible = false
+	_equip_panel.visible = false
+	_trade_panel.visible = false
+	_quest_panel.visible = false
+	_workbench_panel.visible = false
+	_itemshop_panel.visible = false
+	if _guild_panel.visible:
+		_refresh_guild()
+
+func _refresh_guild() -> void:
+	if _guilds.has_guild():
+		var members_text := ", ".join(_guilds.members())
+		_guild_info.text = "Gilde: %s\nLevel %d (EXP %d/%d)\nMitglieder: %s\nTurnier-Siege: %d" % [
+			_guilds.guild_name, _guilds.guild_level, _guilds.guild_exp, _guilds.exp_needed(),
+			members_text, _guilds.tournament_wins]
+		_guild_name_input.visible = false
+		_create_guild_button.visible = false
+		_leave_guild_button.visible = true
+		_tournament_button.visible = true
+		_guild_chat_input.visible = true
+		_guild_chat_send.visible = true
+		# Turnier-Status
+		if _guilds.tournament_available():
+			_tournament_label.text = "Turnier: HEUTE (Sonntag)! Herausforderung: Besiege 10 Rivalen in der Arena. Belohnung: Turnier-Sieg + 200 Münzen."
+			_tournament_button.text = "Turnier starten!"
+		elif _tournament_active:
+			_tournament_label.text = "Turnier läuft! Rivalen besiegt: %d/10" % _tournament_rivals
+			_tournament_button.text = "Turnier läuft..."
+		elif _guilds.is_sunday():
+			_tournament_label.text = "Turnier: Heute schon gespielt. Nächster Turnier-Tag: nächsten Sonntag."
+			_tournament_button.text = "Turnier vorbei"
+		else:
+			_tournament_label.text = "Turnier: Jeden Sonntag. Nächster Turnier-Tag: Sonntag."
+			_tournament_button.text = "Turnier-Status prüfen"
+		# Gilden-Chat anzeigen (letzte 8 Zeilen)
+		var lines: Array[String] = _guilds.chat_lines()
+		var show: Array[String] = lines.slice(maxi(0, lines.size() - 8))
+		_guild_chat_label.text = "\n".join(show) if not show.is_empty() else "(Noch keine Nachrichten.)"
+	else:
+		_guild_info.text = "Keine Gilde. Gründe deine eigene Gilde (100 Münzen) — du bist Gründer, Schatten-Lena, Blitz-Max und Mond-Kai sind dabei!"
+		_guild_name_input.visible = true
+		_create_guild_button.visible = true
+		_leave_guild_button.visible = false
+		_tournament_button.visible = false
+		_guild_chat_input.visible = false
+		_guild_chat_send.visible = false
+		_tournament_label.text = "Turnier: Jeden Sonntag (nur mit Gilde)."
+		_guild_chat_label.text = "(Kein Chat — tritt einer Gilde bei.)"
+
+func _create_guild() -> void:
+	if player.coins < 100:
+		_show_toast("Gilde gründen kostet 100 Münzen! (Du hast %d)" % player.coins)
+		return
+	var gname: String = _guild_name_input.text.strip_edges()
+	if gname == "":
+		_show_toast("Gib einen Gilden-Namen ein!")
+		return
+	if _guilds.create_guild(gname):
+		player.coins -= 100
+		player.coins_changed.emit(player.coins)
+		_show_toast("Gilde '%s' gegründet! Willkommen, Gründer!" % gname)
+		_chat_panel.add_system("Gilde '%s' gegründet!" % gname)
+		_refresh_guild()
+	else:
+		_show_toast("Gilde konnte nicht gegründet werden.")
+
+func _leave_guild() -> void:
+	var gname: String = _guilds.guild_name
+	_guilds.leave_guild()
+	_tournament_active = false
+	_tournament_rivals = 0
+	_show_toast("Du hast die Gilde '%s' verlassen." % gname)
+	_refresh_guild()
+
+func _check_tournament() -> void:
+	if not _guilds.has_guild():
+		return
+	if _tournament_active:
+		_show_toast("Turnier läuft schon! Rivalen: %d/10" % _tournament_rivals)
+		return
+	if not _guilds.tournament_available():
+		_show_toast("Heute ist kein Turnier-Tag. Turnier ist jeden Sonntag!")
+		return
+	_tournament_active = true
+	_tournament_rivals = 0
+	_show_toast("Turnier gestartet! Besiege 10 Rivalen in der Arena!")
+	_chat_panel.add_system("Gilden-Turnier gestartet! Besiege 10 Rivalen!")
+	_guilds.add_chat("System", "Turnier gestartet! Besiege 10 Rivalen in der Arena!")
+	_refresh_guild()
+
+func _send_guild_chat() -> void:
+	if not _guilds.has_guild():
+		return
+	var text: String = _guild_chat_input.text.strip_edges()
+	if text == "":
+		return
+	_guilds.add_chat("Du", text)
+	_guild_chat_input.text = ""
+	# Manchmal antwortet ein NPC-Mitglied
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	if rng.randf() < 0.5:
+		_guilds.npc_message()
+	_refresh_guild()
+
+## Gilden-EXP geben (Kill/Quest/Boss). Toast + Chat bei Level-Up.
+func _guild_add_exp(amount: int) -> void:
+	if not _guilds.has_guild():
+		return
+	if _guilds.add_exp(amount):
+		_show_toast("Gilde '%s' ist jetzt Level %d!" % [_guilds.guild_name, _guilds.guild_level])
+		_chat_panel.add_system("Gilde '%s' Level-Up! Jetzt Level %d!" % [_guilds.guild_name, _guilds.guild_level])
+		_guilds.add_chat("System", "Gilde ist jetzt Level %d!" % _guilds.guild_level)
+
+## NPC-Mitglied schreibt im Gilden-Chat (bei Boss-Sieg / Level-Up)
+func _guild_npc_message() -> void:
+	if not _guilds.has_guild():
+		return
+	_guilds.npc_message()
+
 # ===== SCHATTEN-BOSS alle 30 Minuten =====
 func _spawn_boss() -> void:
 	if _boss and is_instance_valid(_boss):
@@ -972,6 +1134,8 @@ func _spawn_boss() -> void:
 		_chat_panel.add_system("Schatten-Riese besiegt! Nächster Boss in 30 Minuten.")
 		_record_quest("boss", 1)
 		_record_damage()
+		_guild_add_exp(50)
+		_guild_npc_message()
 	)
 
 func spawn_damage_number(amount: int, pos: Vector2) -> void:
@@ -1037,6 +1201,14 @@ func _connect_ui() -> void:
 	_itemshop_close.pressed.connect(_toggle_itemshop)
 	# Spezial-Attacke (Skill 2)
 	_skill2_button.pressed.connect(_use_skill2)
+	# Gilden-System
+	_guild_button.pressed.connect(_toggle_guild)
+	_guild_close.pressed.connect(_toggle_guild)
+	_create_guild_button.pressed.connect(_create_guild)
+	_leave_guild_button.pressed.connect(_leave_guild)
+	_tournament_button.pressed.connect(_check_tournament)
+	_guild_chat_send.pressed.connect(_send_guild_chat)
+	_guild_chat_input.text_submitted.connect(func(_text: String) -> void: _send_guild_chat())
 	# Erfolge: Münzen-Verdienst + Level verfolgen
 	_last_coins = player.coins
 	player.coins_changed.connect(func(c: int) -> void:
