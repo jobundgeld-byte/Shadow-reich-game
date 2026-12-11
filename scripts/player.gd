@@ -159,6 +159,9 @@ func use_skill() -> bool:
 			# PvM: 20 + Level*3 + Angriff. PvP (gegen Spieler): 50% davon + Duell-Bonus.
 			var base_dmg: int = 20 + level * 3 + attack_damage
 			for node in get_tree().get_nodes_in_group("attackable"):
+				# Rivalen (Spieler) nicht hier treffen — die bekommen PvP-Schaden im Spieler-Loop
+				if node.is_in_group("player"):
+					continue
 				if is_instance_valid(node) and global_position.distance_to(node.global_position) <= 220.0:
 					var is_boss: bool = node is ShadowEnemy and node.scale.x > 2.0
 					var res: Array = Bonuses.calc_damage(base_dmg, get_all_bonuses(), false, is_boss, _rng)
@@ -216,6 +219,11 @@ func try_attack() -> void:
 	_attack_timer = attack_cooldown * (1.0 / HASTE_SPEED_MULT if _haste_timer > 0.0 else 1.0)
 	var target := _nearest_attackable()
 	if target:
+		# Arena-Regel: Im Shop (sichere Zone) ist kein Kampf erlaubt
+		var main = get_tree().current_scene
+		if main and main.has_method("is_in_shop_zone"):
+			if main.is_in_shop_zone(global_position) or main.is_in_shop_zone(target.global_position):
+				return
 		# Boni (Monster/Duell/Boss/Krit) auf den Schaden anwenden
 		var is_pvp: bool = target.is_in_group("player")
 		var is_boss: bool = target is ShadowEnemy and target.scale.x > 2.0
@@ -225,7 +233,6 @@ func try_attack() -> void:
 		target.take_damage(dmg, self)
 		if is_crit:
 			# Krit-Treffer: goldene Schadenszahl (über Main, falls vorhanden)
-			var main = get_tree().current_scene
 			if main and main.has_method("show_crit"):
 				main.show_crit(target.global_position)
 		# kleiner Rückstoß-Feedback: Sprite kurz blitzen lassen
@@ -245,8 +252,8 @@ func _nearest_attackable() -> Node2D:
 	return best
 
 func take_damage(amount: int, _from) -> void:
-	# PvP-Abwehr: Schaden von Spielern wird durch Duell-Abwehr reduziert
-	if _from and _from is ShadowPlayer:
+	# PvP-Abwehr: Schaden von Spielern (echte Spieler + Rivalen) wird durch Duell-Abwehr reduziert
+	if _from and _from is Node2D and _from.is_in_group("player"):
 		var def: int = Bonuses.total(get_all_bonuses(), "duel_def")
 		amount = int(round(float(amount) * (1.0 - float(def) / 100.0)))
 	# Krieger-Skill (Schatten-Schild): 60% weniger Schaden (nicht unverwundbar)

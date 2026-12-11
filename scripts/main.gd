@@ -12,6 +12,7 @@ const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
 const WOLF_SCENE := preload("res://scenes/wolf.tscn")
 const CRYSTAL_SCENE := preload("res://scenes/crystal.tscn")
 const ITEM_SCENE := preload("res://scenes/item.tscn")
+const RIVAL_SCENE := preload("res://scenes/rival.tscn")
 
 const HOUSE_TEX := preload("res://assets/sprites/house.png")
 const TREE_TEX := preload("res://assets/sprites/tree.png")
@@ -20,6 +21,13 @@ const CAVE_GROUND_TEX := preload("res://assets/sprites/cave_ground.png")
 const CAVE_ENTRANCE_TEX := preload("res://assets/sprites/cave_entrance.png")
 const STAIRS_TEX := preload("res://assets/sprites/stairs.png")
 const CAVE_ENTRANCE_POS := Vector2(1520, 1000)
+const ARENA_GROUND_TEX := preload("res://assets/sprites/arena_ground.png")
+const SHOP_TENT_TEX := preload("res://assets/sprites/shop_tent.png")
+const ARENA_GATE_POS := Vector2(80, 1000)
+# Schatten-Arena: Handelsmap. Offenes PvP überall AUSSER im Shop (sichere Zone).
+# Shop-Zone: Rechteck um das Handelszelt (Norden, Mitte). Hier kein Kampf, hier wird gehandelt.
+const SHOP_ZONE := Rect2(600, 80, 400, 220)
+const SHOP_TENT_POS := Vector2(800, 190)
 const MAX_CAVE_DEPTH := 100
 # Schatten-Boss alle 30 Minuten im Dorf
 const BOSS_INTERVAL := 1800.0
@@ -42,6 +50,15 @@ var _stairs_pos := Vector2.ZERO
 var _boss_timer := 0.0
 var _boss_warned := false
 var _boss: ShadowEnemy
+# Schatten-Arena: Handelsmap mit offenem PvP (Rivalen), außer im Shop (sichere Zone)
+var _arena_mode := false
+var _arena_gate_sprite: Sprite2D
+var _shop_tent_sprite: Sprite2D
+var _arena_label: Label
+var _rivals: Array = []
+var _rival_respawn_timer := 0.0
+const RIVAL_CLASSES := ["krieger", "magier", "klinge"]
+const RIVAL_NAMES := ["Rot-Krieger", "Violett-Magier", "Grün-Klinge"]
 
 @onready var _ui: CanvasLayer = $UI
 @onready var _hp_bar: ProgressBar = $UI/TopLeft/HPBar
@@ -88,6 +105,16 @@ const PRICE_ARMOR := 100
 const PRICE_AMULET := 80
 const REROLL_COST := 50
 var _equip_rng := RandomNumberGenerator.new()
+# Schatten-Arena + Handel (UI)
+@onready var _enter_arena_button: Button = $UI/EnterArenaButton
+@onready var _leave_arena_button: Button = $UI/LeaveArenaButton
+@onready var _trade_button: Button = $UI/TradeButton
+@onready var _trade_panel: Panel = $UI/TradePanel
+@onready var _trade_close: Button = $UI/TradePanel/VBox/CloseButton
+@onready var _sell_shard: Button = $UI/TradePanel/VBox/ShardRow/SellShardButton
+@onready var _sell_ore: Button = $UI/TradePanel/VBox/OreRow/SellOreButton
+@onready var _sell_heart: Button = $UI/TradePanel/VBox/HeartRow/SellHeartButton
+@onready var _buy_duel_potion_btn: Button = $UI/TradePanel/VBox/DuelPotionRow/BuyDuelPotionButton
 
 var _achievements := Achievements.new()
 var _last_coins := 0
@@ -311,6 +338,26 @@ func _build_decoration() -> void:
 	_cave_entrance_sprite.position = CAVE_ENTRANCE_POS
 	_cave_entrance_sprite.z_index = 1
 	add_child(_cave_entrance_sprite)
+	# Arena-Tor im Südwesten (Schatten-Arena: Handelsmap, offenes PvP, außer im Shop)
+	_arena_gate_sprite = Sprite2D.new()
+	_arena_gate_sprite.texture = CAVE_ENTRANCE_TEX
+	_arena_gate_sprite.position = ARENA_GATE_POS
+	_arena_gate_sprite.modulate = Color(1.0, 0.6, 0.5)
+	_arena_gate_sprite.z_index = 1
+	add_child(_arena_gate_sprite)
+	# Handelszelt im Norden (nur in der Arena sichtbar) + Arena-Schriftzug
+	_shop_tent_sprite = Sprite2D.new()
+	_shop_tent_sprite.texture = SHOP_TENT_TEX
+	_shop_tent_sprite.position = SHOP_TENT_POS
+	_shop_tent_sprite.z_index = 2
+	_shop_tent_sprite.visible = false
+	add_child(_shop_tent_sprite)
+	_arena_label = Label.new()
+	_arena_label.position = Vector2(600, 320)
+	_arena_label.add_theme_font_size_override("font_size", 30)
+	_arena_label.add_theme_color_override("font_color", Color(1.0, 0.5, 0.4, 0.95))
+	_arena_label.visible = false
+	add_child(_arena_label)
 
 func _spawn_player() -> void:
 	player = PLAYER_SCENE.instantiate()
@@ -497,6 +544,127 @@ func _descend() -> void:
 	_show_toast("Tiefe %d — es wird dunkler..." % _cave_depth)
 	_spawn_cave_floor(_cave_depth)
 
+# ===== SCHATTEN-ARENA: Handelsmap, offenes PvP, außer im Shop =====
+## Ist diese Position in der Shop-Zone (sichere Zone, kein Kampf, hier wird gehandelt)?
+func is_in_shop_zone(pos: Vector2) -> bool:
+	return SHOP_ZONE.has_point(pos)
+
+func _enter_arena() -> void:
+	if _arena_mode or _cave_mode:
+		return
+	_arena_mode = true
+	# Boden + Beschriftung wechseln
+	_ground_sprite.texture = ARENA_GROUND_TEX
+	_arena_label.visible = true
+	_arena_label.text = "SCHATTEN-ARENA — Handelsmap\nPvP überall, außer im Shop!"
+	_shop_tent_sprite.visible = true
+	_leave_arena_button.visible = true
+	_enter_arena_button.visible = false
+	# Dorf-Gegner/Kristall ausblenden (Arena hat eigene Gegner: Rivalen)
+	for enemy in get_tree().get_nodes_in_group("attackable"):
+		if enemy is ShadowEnemy or enemy is ShadowCrystal:
+			enemy.visible = false
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+	# Spieler in die Arena-Mitte, Rivalen spawnen
+	player.position = Vector2(800, 700)
+	_spawn_rivals()
+	_show_toast("Schatten-Arena betreten! PvP überall — außer im Shop.")
+	_chat_panel.add_system("Willkommen in der Schatten-Arena! Hier kann dich jeder angreifen — außer im Shop.")
+
+func _leave_arena() -> void:
+	if not _arena_mode:
+		return
+	_arena_mode = false
+	_ground_sprite.texture = GROUND_TEX
+	_arena_label.visible = false
+	_shop_tent_sprite.visible = false
+	_leave_arena_button.visible = false
+	_trade_panel.visible = false
+	_trade_button.visible = false
+	# Rivalen entfernen
+	for rival in _rivals.duplicate():
+		if is_instance_valid(rival):
+			rival.queue_free()
+	_rivals.clear()
+	# Dorf-Gegner/Kristall wieder einblenden
+	for enemy in get_tree().get_nodes_in_group("attackable"):
+		if enemy is ShadowEnemy or enemy is ShadowCrystal:
+			enemy.visible = true
+			enemy.set_process(true)
+			enemy.set_physics_process(true)
+	player.position = Vector2(640, 600)
+	_show_toast("Zurück im Schatten-Dorf.")
+
+func _spawn_rivals() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var spots := [Vector2(400, 500), Vector2(1200, 500), Vector2(800, 1000)]
+	for i in range(3):
+		var rival = RIVAL_SCENE.instantiate()
+		rival.class_id = RIVAL_CLASSES[i]
+		rival.rival_name = RIVAL_NAMES[i]
+		rival.position = spots[i]
+		# Rivalen skalieren leicht mit dem Spieler-Level
+		var lvl: int = player.level
+		rival.max_hp = 100 + lvl * 10
+		rival.hp = rival.max_hp
+		rival.damage = 10 + lvl
+		add_child(rival)
+		_rivals.append(rival)
+
+## Wird vom Rivalen aufgerufen, wenn er stirbt: Drop + Respawn-Timer starten
+func on_rival_died(rival: Node, pos: Vector2) -> void:
+	_rivals.erase(rival)
+	player.add_coins(rival.coins_min + _equip_rng.randi_range(0, rival.coins_max - rival.coins_min))
+	spawn_drop(["shard", "potion", "ore"][randi() % 3], pos)
+	_show_toast("%s besiegt! PvP-Sieg." % rival.rival_name)
+	_chat_panel.add_system("Du hast %s im Duell besiegt!" % rival.rival_name)
+	_rival_respawn_timer = 20.0
+
+# ===== HANDEL im Shop (sichere Zone) =====
+func _toggle_trade() -> void:
+	_trade_panel.visible = not _trade_panel.visible
+	_ideas_panel.visible = false
+	_shop_panel.visible = false
+	_inventory_panel.visible = false
+	_chat_panel.visible = false
+	_ach_panel.visible = false
+	_equip_panel.visible = false
+	if _trade_panel.visible:
+		_update_trade_labels()
+
+func _update_trade_labels() -> void:
+	# Labels zeigen den aktuellen Bestand (z.B. "Schatten-Splitter (x3) - 5 Münzen/Stk")
+	var shard_n: int = player.item_count("shard")
+	var ore_n: int = player.item_count("ore")
+	var heart_n: int = player.item_count("heart")
+	($UI/TradePanel/VBox/ShardRow/ShardLabel as Label).text = "Schatten-Splitter (x%d) - 5 Münzen/Stk" % shard_n
+	($UI/TradePanel/VBox/OreRow/OreLabel as Label).text = "Schatten-Erz (x%d) - 10 Münzen/Stk" % ore_n
+	($UI/TradePanel/VBox/HeartRow/HeartLabel as Label).text = "Schatten-Herz (x%d) - 50 Münzen/Stk" % heart_n
+
+## Item an den Händler verkaufen (nur im Shop, sichere Zone)
+func _sell_item(item_id: String, price_each: int) -> void:
+	var count: int = player.item_count(item_id)
+	if count <= 0:
+		_show_toast("Du hast nichts davon zum Verkaufen.")
+		return
+	player.inventory[item_id] = 0
+	player.inventory_changed.emit(player.inventory)
+	player.add_coins(count * price_each)
+	_show_toast("%d x verkauft! +%d Münzen." % [count, count * price_each])
+	_update_trade_labels()
+
+## Duell-Trank kaufen (heilt +50 HP, nur im Shop)
+func _buy_duel_potion() -> void:
+	if player.coins < 15:
+		_show_toast("Nicht genug Schatten-Münzen! (15 nötig)")
+		return
+	player.coins -= 15
+	player.coins_changed.emit(player.coins)
+	player.add_item("potion", 1)
+	_show_toast("Duell-Trank gekauft! (+50 HP, in der Tasche)")
+
 # ===== SCHATTEN-BOSS alle 30 Minuten =====
 func _spawn_boss() -> void:
 	if _boss and is_instance_valid(_boss):
@@ -580,6 +748,15 @@ func _connect_ui() -> void:
 	_buy_armor.pressed.connect(func() -> void: _buy_equipment("armor", "Schatten-Rüstung", PRICE_ARMOR, false))
 	_buy_amulet.pressed.connect(func() -> void: _buy_equipment("amulet", "Schatten-Amulett", PRICE_AMULET, true))
 	_equip_rng.randomize()
+	# Schatten-Arena + Handel
+	_enter_arena_button.pressed.connect(_enter_arena)
+	_leave_arena_button.pressed.connect(_leave_arena)
+	_trade_button.pressed.connect(_toggle_trade)
+	_trade_close.pressed.connect(_toggle_trade)
+	_sell_shard.pressed.connect(func() -> void: _sell_item("shard", 5))
+	_sell_ore.pressed.connect(func() -> void: _sell_item("ore", 10))
+	_sell_heart.pressed.connect(func() -> void: _sell_item("heart", 50))
+	_buy_duel_potion_btn.pressed.connect(_buy_duel_potion)
 	# Erfolge: Münzen-Verdienst + Level verfolgen
 	_last_coins = player.coins
 	player.coins_changed.connect(func(c: int) -> void:
@@ -750,8 +927,18 @@ func _process(delta: float) -> void:
 		if _toast_timer <= 0.0:
 			_toast.visible = false
 	# Höhlen-Eingang: Button zeigen, wenn der Spieler nah dran ist (nur im Dorf)
-	if not _cave_mode and player:
+	if not _cave_mode and not _arena_mode and player:
 		_enter_cave_button.visible = player.global_position.distance_to(CAVE_ENTRANCE_POS) < 110.0
+		_enter_arena_button.visible = player.global_position.distance_to(ARENA_GATE_POS) < 110.0
+	# Arena: Handels-Button zeigen, wenn der Spieler in der Shop-Zone ist
+	if _arena_mode and player:
+		_trade_button.visible = is_in_shop_zone(player.global_position)
+		# Rivalen nach 20 s wieder spawnen (Arena bleibt belebt)
+		if _rivals.is_empty():
+			_rival_respawn_timer -= delta
+			if _rival_respawn_timer <= 0.0:
+				_spawn_rivals()
+				_show_toast("Neue Rivalen sind in der Arena!")
 	# Treppe in der Höhle: nah dran = eine Etage tiefer
 	if _cave_mode and _stairs_sprite and player:
 		if player.global_position.distance_to(_stairs_pos) < 70.0:

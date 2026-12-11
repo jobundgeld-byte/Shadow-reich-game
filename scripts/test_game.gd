@@ -449,6 +449,9 @@ func _run() -> void:
 	player.hp = 100
 	var other := ShadowPlayer.new()
 	other.class_id = "krieger"
+	main_node.add_child(other)  # in den Baum, damit _ready läuft (Gruppe "player")
+	_check(other.is_in_group("player"), "Boni: Test-Gegner ist in Gruppe 'player'")
+	_check(Bonuses.total(player.get_all_bonuses(), "duel_def") == 15, "Boni: Duell-Abwehr gesamt = 15 (ist %d)" % Bonuses.total(player.get_all_bonuses(), "duel_def"))
 	player.take_damage(100, other)
 	_check(player.hp == 15, "Boni: Duell-Abwehr -15%% auf 100 Schaden (HP 100 -> %d, erwartet 15)" % player.hp)
 	other.queue_free()
@@ -456,6 +459,58 @@ func _run() -> void:
 	_check(main_node._equip_panel != null, "Boni: Ausrüstungs-Panel vorhanden")
 	main_node._toggle_equipment()
 	_check(main_node._equip_panel.visible, "Boni: Ausrüstungs-Panel öffnet sich")
+
+	# ===== SCHATTEN-ARENA: Handelsmap, offenes PvP, außer im Shop =====
+	# Shop-Zone: Rechteck um das Handelszelt (Norden, Mitte)
+	_check(main_node.is_in_shop_zone(Vector2(800, 190)), "Arena: Shop-Zelt ist in der Shop-Zone")
+	_check(main_node.is_in_shop_zone(Vector2(700, 150)), "Arena: Punkt in der Shop-Zone erkannt")
+	_check(not main_node.is_in_shop_zone(Vector2(800, 700)), "Arena: Arena-Mitte ist NICHT in der Shop-Zone")
+	_check(not main_node.is_in_shop_zone(Vector2(100, 100)), "Arena: Dorf-Ecke ist NICHT in der Shop-Zone")
+	# Arena betreten
+	main_node._enter_arena()
+	_check(main_node._arena_mode, "Arena: Arena-Modus aktiv nach Betreten")
+	_check(main_node._rivals.size() == 3, "Arena: 3 Rivalen gespawnt (%d)" % main_node._rivals.size())
+	# Rivalen: verschiedene Klassen, in Gruppen "player" + "attackable" (PvP)
+	var rival_classes: Array = []
+	for r in main_node._rivals:
+		rival_classes.append(r.class_id)
+		_check(r.is_in_group("player"), "Arena: Rivale ist in Gruppe 'player' (PvP)")
+		_check(r.is_in_group("attackable"), "Arena: Rivale ist in Gruppe 'attackable' (angreifbar)")
+	_check(rival_classes.has("krieger") and rival_classes.has("magier") and rival_classes.has("klinge"), "Arena: Rivalen sind 3 verschiedene Klassen")
+	# PvP-Kampf: Spieler kann Rivalen angreifen (Duell-Bonus + 50% PvP)
+	var rival0 = main_node._rivals[0]
+	var rival_hp: int = rival0.hp
+	player.position = rival0.global_position + Vector2(50, 0)
+	player._attack_timer = 0.0  # Cooldown zurücksetzen, sonst greift er nicht an
+	player.try_attack()
+	_check(rival0.hp < rival_hp, "Arena: Spieler trifft Rivalen im PvP (HP %d -> %d)" % [rival_hp, rival0.hp])
+	# Im Shop kein Kampf: Spieler im Shop kann nicht angreifen
+	player.position = Vector2(800, 190)
+	var rival_hp2: int = rival0.hp
+	rival0.global_position = Vector2(800, 250)
+	player.try_attack()
+	_check(rival0.hp == rival_hp2, "Arena: Im Shop kein Kampf (Rivalen-HP bleibt %d)" % rival0.hp)
+	# Rivalen jagen nicht in den Shop (stehen still, wenn Spieler im Shop ist)
+	_check(main_node.is_in_shop_zone(player.global_position), "Arena: Spieler steht in der Shop-Zone")
+	# Handel: Item verkaufen (Splitter) — erst Bestand leeren, damit der Test exakt ist
+	player.inventory["shard"] = 0
+	player.add_item("shard", 3)
+	var coins_before: int = player.coins
+	# Münz-Bonus aus der Ausrüstung beeinflusst den Verkauf — Erwartung mit Bonus rechnen
+	var coin_bonus: int = Bonuses.total(player.get_all_bonuses(), "coins")
+	var expected_gain: int = int(round(15.0 * (1.0 + float(coin_bonus) / 100.0)))
+	main_node._sell_item("shard", 5)
+	_check(player.item_count("shard") == 0, "Handel: Splitter verkauft (0 übrig)")
+	_check(player.coins == coins_before + expected_gain, "Handel: 3 Splitter = +%d Münzen (%d -> %d, Münz-Bonus %d%%)" % [expected_gain, coins_before, player.coins, coin_bonus])
+	# Duell-Trank kaufen
+	coins_before = player.coins
+	main_node._buy_duel_potion()
+	_check(player.coins == coins_before - 15, "Handel: Duell-Trank kostet 15 Münzen")
+	_check(player.item_count("potion") >= 1, "Handel: Duell-Trank in der Tasche")
+	# Arena verlassen: Rivalen weg, Dorf zurück
+	main_node._leave_arena()
+	_check(not main_node._arena_mode, "Arena: Arena-Modus aus nach Verlassen")
+	_check(main_node._rivals.is_empty(), "Arena: Rivalen entfernt nach Verlassen")
 
 	# --- Ergebnis ---
 	if _failures.is_empty():

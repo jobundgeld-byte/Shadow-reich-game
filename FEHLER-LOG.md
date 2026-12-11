@@ -48,3 +48,15 @@ Jeder Fehler + Warum + Wie gefixt + Was gelernt. Ein Fehler darf nur 1x passiere
 - **Warum:** Klassen, Erfolge und Ideen werden in user://-JSONs gespeichert und überleben Testläufe. Der Test muss mit Standard-Werten starten.
 - **Fix:** test_game.gd _run() löscht jetzt vor dem Szenen-Start: GameClasses.clear(), Achievements.clear_all(), Ideas.clear_all(). Danach alle 117 Tests grün.
 - **Gelernt:** Tests, die persistente Daten nutzen, müssen den Speicher vorher leeren. user://-Dateien überleben zwischen Läufen — immer am Testanfang zurücksetzen.
+
+## 2026-12-11 — GDScript hat KEINE List-Comprehensions (Python-Syntax ist Parse-Fehler)
+- **Fehler:** Parse-Fehler in main.gd: "Expected closing ']' after array elements." Das Skript lud gar nicht, der Test hing.
+- **Warum:** `", ".join([Bonuses.text(b) for b in bonuses])` — das ist Python-Syntax. GDScript kennt keine List-Comprehensions.
+- **Fix:** Explizite Schleife stattdessen (Array aufbauen, dann join). Danach alle 138 Tests grün.
+- **Gelernt:** Kein Python in GDScript! List-Comprehensions, Dict-Comprehensions und ähnliche Python-Kürzel gibt es in GDScript nicht. Immer eine Schleife schreiben.
+
+## 2026-12-11 — Krieger-Schild verfälscht späteren Test (Timer läuft weiter)
+- **Fehler:** Test "Duell-Abwehr -15% auf 100 Schaden" schlug fehl: HP 100 -> 66 statt 15. Der Schaden war 34 statt 85.
+- **Warum:** Der Krieger-Schild (60% Reduktion, 5 s) aus einem früheren Test war noch aktiv. 100 * 0.85 (Duell-Abwehr) * 0.4 (Schild) = 34. Die Timer laufen in Echtzeit weiter, auch zwischen Testabschnitten.
+- **Fix:** Im Test vor dem Duell-Abwehr-Check die Timer zurücksetzen (`player._shield_timer = 0.0`, `player._skill_timer = 0.0`). Danach alle 138 Tests grün.
+- **Gelernt:** Skill-Timer/Effekte aus früheren Testabschnitten können spätere Tests verfälschen. Vor einem isolierten Test die relevanten Timer zurücksetzen.
