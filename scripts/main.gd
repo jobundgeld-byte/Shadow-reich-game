@@ -32,11 +32,30 @@ var _toast_timer := 0.0
 @onready var _bag_button: Button = $UI/BagButton
 @onready var _potion_button: Button = $UI/PotionButton
 @onready var _ideas_button: Button = $UI/IdeasButton
+@onready var _shop_button: Button = $UI/ShopButton
 @onready var _inventory_panel: Panel = $UI/InventoryPanel
 @onready var _inv_shard: Label = $UI/InventoryPanel/VBox/ShardLabel
 @onready var _inv_potion: Label = $UI/InventoryPanel/VBox/PotionLabel
 @onready var _inv_ore: Label = $UI/InventoryPanel/VBox/OreLabel
 @onready var _inv_close: Button = $UI/InventoryPanel/VBox/CloseButton
+# Ideen-Formular
+@onready var _ideas_panel: Panel = $UI/IdeasPanel
+@onready var _idea_title: LineEdit = $UI/IdeasPanel/VBox/TitleEdit
+@onready var _idea_desc: TextEdit = $UI/IdeasPanel/VBox/DescEdit
+@onready var _idea_category: OptionButton = $UI/IdeasPanel/VBox/CategoryOption
+@onready var _idea_submit: Button = $UI/IdeasPanel/VBox/SubmitButton
+@onready var _idea_close: Button = $UI/IdeasPanel/VBox/CloseButton
+# Shop
+@onready var _shop_panel: Panel = $UI/ShopPanel
+@onready var _shop_close: Button = $UI/ShopPanel/VBox/CloseButton
+@onready var _buy_potion: Button = $UI/ShopPanel/VBox/PotionRow/BuyPotionButton
+@onready var _buy_sword: Button = $UI/ShopPanel/VBox/SwordRow/BuySwordButton
+@onready var _buy_stone: Button = $UI/ShopPanel/VBox/StoneRow/BuyStoneButton
+
+# Shop-Preise (Schatten-Münzen, nur In-Game-Währung in Version 1.0)
+const PRICE_POTION := 10
+const PRICE_SWORD := 50
+const PRICE_STONE := 25
 
 func _ready() -> void:
 	_build_ground()
@@ -190,7 +209,56 @@ func _connect_ui() -> void:
 	_bag_button.pressed.connect(_toggle_inventory)
 	_potion_button.pressed.connect(_use_potion)
 	_inv_close.pressed.connect(_toggle_inventory)
-	_ideas_button.pressed.connect(func() -> void: _show_toast("Ideen-Formular kommt in Schritt 3!"))
+	_ideas_button.pressed.connect(_toggle_ideas)
+	_idea_submit.pressed.connect(_submit_idea)
+	_idea_close.pressed.connect(_toggle_ideas)
+	_shop_button.pressed.connect(_toggle_shop)
+	_shop_close.pressed.connect(_toggle_shop)
+	_buy_potion.pressed.connect(func() -> void: _buy_item("potion", PRICE_POTION, "Heiltrank"))
+	_buy_sword.pressed.connect(func() -> void: _buy_item("sword", PRICE_SWORD, "Schwert-Upgrade"))
+	_buy_stone.pressed.connect(func() -> void: _buy_item("stone", PRICE_STONE, "Schutz-Stein"))
+	# Kategorien ins Dropdown füllen
+	for cat in Ideas.CATEGORIES:
+		_idea_category.add_item(cat)
+
+func _toggle_ideas() -> void:
+	_ideas_panel.visible = not _ideas_panel.visible
+	_shop_panel.visible = false
+	_inventory_panel.visible = false
+
+func _toggle_shop() -> void:
+	_shop_panel.visible = not _shop_panel.visible
+	_ideas_panel.visible = false
+	_inventory_panel.visible = false
+
+func _submit_idea() -> void:
+	var title := _idea_title.text.strip_edges()
+	var desc := _idea_desc.text.strip_edges()
+	if title.is_empty() or desc.is_empty():
+		_show_toast("Bitte Titel und Beschreibung ausfüllen!")
+		return
+	var category: String = Ideas.CATEGORIES[_idea_category.selected]
+	Ideas.save_idea("Brudi", title, desc, category)
+	_idea_title.text = ""
+	_idea_desc.text = ""
+	_ideas_panel.visible = false
+	_show_toast("Idee gesendet! Danke, Bruda.")
+
+func _buy_item(item_id: String, price: int, label: String) -> void:
+	if player.coins < price:
+		_show_toast("Nicht genug Schatten-Münzen! (%d nötig)" % price)
+		return
+	player.coins -= price
+	player.coins_changed.emit(player.coins)
+	if item_id == "potion":
+		player.add_item("potion", 1)
+	elif item_id == "sword":
+		player.attack_damage += 3
+		_show_toast("%s gekauft! +3 Schaden." % label)
+		return
+	elif item_id == "stone":
+		player.add_item("stone", 1)
+	_show_toast("%s gekauft!" % label)
 
 func _toggle_auto_attack() -> void:
 	player.auto_attack = not player.auto_attack

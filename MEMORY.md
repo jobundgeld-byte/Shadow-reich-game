@@ -43,6 +43,9 @@ Rechtshinweis im Spiel + Store: "Eigenständiges Spiel. Nicht verbunden mit, nic
 - Minimap oben rechts (200x150), Hintergrund aus Dorf-Boden + dunklem Wald. Punkte: Spieler (gold), Schatten-Kristall (violett, nur wenn nicht zerschlagen), Gegner (rot). Neue Dateien: scripts/minimap.gd, assets/sprites/minimap_bg.png.
 - Selbst-Check: 30/30 Tests bestanden (14 Schritt 1 + 12 Schritt 2 + 4 Minimap: vorhanden, Spieler-Punkt (80,75), Kristall-Punkt (178,75), Größe 200x150).
 - GitHub: Repo "Shadow-reich-game" erstellt von Benny am 2026-12-11: https://github.com/jobundgeld-byte/Shadow-reich-game (Public, Owner jobundgeld-byte, Branch master). Erster Push am 2026-12-11 (Commit 4a90ff5, Minimap). `gh` CLI ist eingeloggt als jobundgeld-byte (Token mit repo-Scope, `gh auth setup-git` eingerichtet) — weitere Pushes gehen ohne Bennys Zutun.
+### Schadenszahlen (Benny: Ja, gute Idee, 2026-12-11) — FERTIG + GETESTET
+- Schwebende Schadenszahl ("-12", gold, mit schwarzem Rand) über jedem getroffenen Gegner/Kristall. Steigt 40 px auf, blendet in 0,8 s aus, löscht sich selbst. Neue Datei: scripts/damage_number.gd. Gegner + Kristall rufen Main.spawn_damage_number() in take_damage() auf.
+- Selbst-Check: 33/33 Tests bestanden (14 Schritt 1 + 12 Schritt 2 + 4 Minimap + 3 Schadenszahlen: zeigt "-12", gespawnt, löscht sich selbst). Commit 386224c, auf GitHub gepusht, Drive-Backup "shadow-reich-game-v1-schritt2-schadenszahlen.zip".
 - Nächster Schritt: Ideen-Formular (💬-Button) + Shop-Test (Schritt 3) — dann Version 1.0.
 
 ## Gelerntes Wissen

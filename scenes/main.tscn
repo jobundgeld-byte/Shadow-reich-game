@@ -250,3 +250,144 @@ offset_top = 88.0
 offset_right = -16.0
 offset_bottom = 238.0
 script = ExtResource("3")
+
+[node name="ShopButton" type="Button" parent="UI"]
+offset_left = 16.0
+offset_top = 140.0
+offset_right = 176.0
+offset_bottom = 188.0
+theme_override_font_sizes/font_size = 20
+text = "SHOP"
+
+[node name="IdeasPanel" type="Panel" parent="UI"]
+visible = false
+theme_override_styles/panel = SubResource("StyleBoxFlat_inv_panel")
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -210.0
+offset_right = 180.0
+offset_bottom = 210.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/IdeasPanel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = -14.0
+theme_override_constants/separation = 6
+
+[node name="TitleLabel" type="Label" parent="UI/IdeasPanel/VBox"]
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 24
+text = "Idee einreichen"
+horizontal_alignment = 1
+
+[node name="TitleEdit" type="LineEdit" parent="UI/IdeasPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
+placeholder_text = "Titel deiner Idee"
+
+[node name="DescLabel" type="Label" parent="UI/IdeasPanel/VBox"]
+theme_override_font_sizes/font_size = 18
+text = "Beschreibung:"
+
+[node name="DescEdit" type="TextEdit" parent="UI/IdeasPanel/VBox"]
+custom_minimum_size = Vector2(0, 90)
+placeholder_text = "Was soll ins Spiel?"
+
+[node name="CategoryLabel" type="Label" parent="UI/IdeasPanel/VBox"]
+theme_override_font_sizes/font_size = 18
+text = "Kategorie:"
+
+[node name="CategoryOption" type="OptionButton" parent="UI/IdeasPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
+theme_override_font_sizes/font_size = 18
+
+[node name="SubmitButton" type="Button" parent="UI/IdeasPanel/VBox"]
+custom_minimum_size = Vector2(0, 44)
+theme_override_font_sizes/font_size = 20
+text = "Absenden"
+
+[node name="CloseButton" type="Button" parent="UI/IdeasPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
+theme_override_font_sizes/font_size = 18
+text = "Schliessen"
+
+[node name="ShopPanel" type="Panel" parent="UI"]
+visible = false
+theme_override_styles/panel = SubResource("StyleBoxFlat_inv_panel")
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -150.0
+offset_right = 180.0
+offset_bottom = 150.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/ShopPanel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = -14.0
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="UI/ShopPanel/VBox"]
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 24
+text = "Shop"
+horizontal_alignment = 1
+
+[node name="PotionRow" type="HBoxContainer" parent="UI/ShopPanel/VBox"]
+theme_override_constants/separation = 8
+
+[node name="PotionLabel" type="Label" parent="UI/ShopPanel/VBox/PotionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Heiltrank - 10 Münzen"
+
+[node name="BuyPotionButton" type="Button" parent="UI/ShopPanel/VBox/PotionRow"]
+custom_minimum_size = Vector2(90, 40)
+theme_override_font_sizes/font_size = 18
+text = "Kaufen"
+
+[node name="SwordRow" type="HBoxContainer" parent="UI/ShopPanel/VBox"]
+theme_override_constants/separation = 8
+
+[node name="SwordLabel" type="Label" parent="UI/ShopPanel/VBox/SwordRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Schwert +3 - 50 Münzen"
+
+[node name="BuySwordButton" type="Button" parent="UI/ShopPanel/VBox/SwordRow"]
+custom_minimum_size = Vector2(90, 40)
+theme_override_font_sizes/font_size = 18
+text = "Kaufen"
+
+[node name="StoneRow" type="HBoxContainer" parent="UI/ShopPanel/VBox"]
+theme_override_constants/separation = 8
+
+[node name="StoneLabel" type="Label" parent="UI/ShopPanel/VBox/StoneRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Schutz-Stein - 25 Münzen"
+
+[node name="BuyStoneButton" type="Button" parent="UI/ShopPanel/VBox/StoneRow"]
+custom_minimum_size = Vector2(90, 40)
+theme_override_font_sizes/font_size = 18
+text = "Kaufen"
+
+[node name="CloseButton" type="Button" parent="UI/ShopPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
+theme_override_font_sizes/font_size = 18
+text = "Schliessen"

@@ -167,6 +167,46 @@ func _run() -> void:
 			break
 	_check(dmg_gone, "Schadenszahl löscht sich selbst nach 0,8 s")
 
+	# ===== SCHRITT 3: Ideen-Formular + Shop =====
+	# --- Ideen: Formular öffnen, Idee speichern, JSON prüfen ---
+	Ideas.clear_all()
+	_check(Ideas.count() == 0, "Ideen-Liste leer am Anfang")
+	var idea: Dictionary = Ideas.save_idea("Brudi", "Neuer Boss", "Ein Schatten-Drache im Wald.", "Neuer Boss")
+	_check(idea["title"] == "Neuer Boss", "Idee gespeichert (Titel: %s)" % idea["title"])
+	_check(idea["status"] == "Neu", "Ideen-Status = Neu")
+	_check(idea["likes"] == 0, "Ideen-Likes = 0")
+	_check(Ideas.count() == 1, "Ideen-Anzahl = 1 nach dem Speichern")
+	var loaded: Array = Ideas.load_ideas()
+	_check(loaded.size() == 1 and loaded[0]["category"] == "Neuer Boss", "Idee aus JSON geladen (Kategorie: Neuer Boss)")
+	# --- Shop: Heiltrank kaufen ---
+	player.coins = 100
+	player.coins_changed.emit(player.coins)
+	var potions_before: int = player.item_count("potion")
+	# Shop-Kauf direkt über Main aufrufen (wie der Button es tut)
+	main_node._buy_item("potion", 10, "Heiltrank")
+	_check(player.coins == 90, "Shop: Münzen abgezogen (100 -> %d)" % player.coins)
+	_check(player.item_count("potion") == potions_before + 1, "Shop: Heiltrank erhalten (Anzahl: %d)" % player.item_count("potion"))
+	# --- Shop: Nicht genug Münzen -> kein Kauf ---
+	player.coins = 5
+	var sword_dmg_before: int = player.attack_damage
+	main_node._buy_item("sword", 50, "Schwert-Upgrade")
+	_check(player.coins == 5, "Shop: Kein Kauf ohne genug Münzen (Münzen: %d)" % player.coins)
+	_check(player.attack_damage == sword_dmg_before, "Shop: Kein Schaden-Upgrade ohne Kauf")
+	# --- Shop: Schwert kaufen mit genug Münzen ---
+	player.coins = 100
+	main_node._buy_item("sword", 50, "Schwert-Upgrade")
+	_check(player.attack_damage == sword_dmg_before + 3, "Shop: Schwert-Upgrade +3 Schaden (%d)" % player.attack_damage)
+	_check(player.coins == 50, "Shop: Münzen nach Schwert-Kauf (%d)" % player.coins)
+	# --- Ideen-Formular: Panel lässt sich öffnen ---
+	_check(main_node._ideas_panel != null, "Ideen-Panel vorhanden")
+	main_node._toggle_ideas()
+	_check(main_node._ideas_panel.visible, "Ideen-Panel öffnet sich")
+	main_node._toggle_ideas()
+	_check(not main_node._ideas_panel.visible, "Ideen-Panel schliesst sich")
+	_check(main_node._shop_panel != null, "Shop-Panel vorhanden")
+	main_node._toggle_shop()
+	_check(main_node._shop_panel.visible, "Shop-Panel öffnet sich")
+
 	# --- Ergebnis ---
 	if _failures.is_empty():
 		print("=== ALLE TESTS BESTANDEN ===")
