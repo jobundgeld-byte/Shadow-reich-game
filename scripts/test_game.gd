@@ -398,8 +398,12 @@ func _run() -> void:
 	if wolf2:
 		player.position = wolf2.global_position + Vector2(50, 0)
 		var wolf_hp: int = wolf2.hp
+		# Erwarteter Schaden: (20 + Level*3 + Angriff) * (1 + Monster-Bonus)
+		var base_dmg: int = 20 + player.level * 3 + player.attack_damage
+		var mon_bonus: int = Bonuses.total(player.get_all_bonuses(), "monster_dmg")
+		var expected_dmg: int = int(round(float(base_dmg) * (1.0 + float(mon_bonus) / 100.0)))
 		_check(player.use_skill(), "Skill: Magier-Blitz auslösbar")
-		_check(wolf2.hp == wolf_hp - 45, "Skill: Magier-Blitz skaliert (Wolf HP %d -> %d, erwartet -45)" % [wolf_hp, wolf2.hp])
+		_check(wolf2.hp == wolf_hp - expected_dmg, "Skill: Magier-Blitz skaliert (Wolf HP %d -> %d, erwartet -%d)" % [wolf_hp, wolf2.hp, expected_dmg])
 	else:
 		_check(false, "Skill: Kein Wolf für Magier-Test gefunden")
 	# Skill-Button zeigt Skill-Namen
@@ -511,6 +515,51 @@ func _run() -> void:
 	main_node._leave_arena()
 	_check(not main_node._arena_mode, "Arena: Arena-Modus aus nach Verlassen")
 	_check(main_node._rivals.is_empty(), "Arena: Rivalen entfernt nach Verlassen")
+
+	# ===== QUESTS (Haupt-Questreihe + Tagesquests) =====
+	# Quest-Definitionen vorhanden
+	_check(Quests.DEFS.has("herz1"), "Quests: Hauptquest 'Das erste Herz' definiert")
+	_check(Quests.DEFS.has("herz2"), "Quests: Hauptquest 'Herz-Jäger' definiert")
+	_check(Quests.DEFS.has("daily_rival"), "Quests: Tagesquest 'Rivalen-Jäger' definiert")
+	_check(Quests.DEFS["herz2"]["needs"] == "herz1", "Quests: Herz-Jäger braucht 'Das erste Herz'")
+	# Quest 1: Herz sammeln (Boss-Drop) — Fortschritt per record
+	main_node._quests.clear_all()
+	_check(not main_node._quests.is_unlocked("herz2"), "Quests: Herz-Jäger gesperrt bis Herz 1 abgeholt")
+	var finished: Array = main_node._quests.record("heart", 1)
+	_check(finished.has("herz1"), "Quests: 1 Herz = 'Das erste Herz' fertig")
+	_check(main_node._quests.is_done("herz1"), "Quests: Herz 1 ist fertig (1/1)")
+	# Belohnung abholen (50 Münzen)
+	var coins_q: int = player.coins
+	var def_q: Dictionary = main_node._quests.claim("herz1")
+	_check(not def_q.is_empty(), "Quests: Herz 1 lässt sich abholen")
+	_check(main_node._quests.is_claimed("herz1"), "Quests: Herz 1 als abgeholt markiert")
+	_check(main_node._quests.is_unlocked("herz2"), "Quests: Herz-Jäger jetzt frei")
+	var coin_b: int = Bonuses.total(player.get_all_bonuses(), "coins")
+	var expected_q: int = int(round(50.0 * (1.0 + float(coin_b) / 100.0)))
+	player.add_coins(int(def_q["reward_coins"]))
+	_check(player.coins == coins_q + expected_q, "Quests: Herz 1 gibt +%d Münzen (%d -> %d, Münz-Bonus %d%%)" % [expected_q, coins_q, player.coins, coin_b])
+	# Quest 2: 3 Herzen — Fortschritt 2/3, dann 3/3
+	main_node._quests.record("heart", 2)
+	_check(main_node._quests.progress("herz2") == 2, "Quests: Herz-Jäger Fortschritt 2/3")
+	main_node._quests.record("heart", 1)
+	_check(main_node._quests.is_done("herz2"), "Quests: Herz-Jäger fertig (3/3)")
+	# Belohnung abholen: 200 Münzen + Herz-Amulett (Duell-Bonus +15%)
+	coins_q = player.coins
+	var coin_b2: int = Bonuses.total(player.get_all_bonuses(), "coins")
+	var expected_q2: int = int(round(200.0 * (1.0 + float(coin_b2) / 100.0)))
+	main_node._claim_quest("herz2")
+	_check(player.coins == coins_q + expected_q2, "Quests: Herz-Jäger gibt +%d Münzen (Münz-Bonus %d%%)" % [expected_q2, coin_b2])
+	_check(player.equipment.has("amulet"), "Quests: Herz-Amulett ausgerüstet")
+	_check(player.equipment["amulet"]["name"] == "Herz-Amulett", "Quests: Amulett heißt Herz-Amulett")
+	_check(Bonuses.total(player.get_all_bonuses(), "duel_dmg") >= 15, "Quests: Herz-Amulett gibt Duell-Bonus +15%")
+	# Tagesquest: Rivalen besiegen (5) — Fortschritt über Arena-Event
+	main_node._quests.record("rival", 5)
+	_check(main_node._quests.is_done("daily_rival"), "Quests: Tagesquest Rivalen-Jäger fertig (5/5)")
+	_check(main_node._quests.is_done("arena1") or not main_node._quests.is_unlocked("arena1"), "Quests: Arena-Kämpfer braucht Herz-Jäger (Status ok)")
+	# Quest-Panel lässt sich öffnen
+	_check(main_node._quest_panel != null, "Quests: Quest-Panel vorhanden")
+	main_node._toggle_quests()
+	_check(main_node._quest_panel.visible, "Quests: Quest-Panel öffnet sich")
 
 	# --- Ergebnis ---
 	if _failures.is_empty():

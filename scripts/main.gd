@@ -115,6 +115,13 @@ var _equip_rng := RandomNumberGenerator.new()
 @onready var _sell_ore: Button = $UI/TradePanel/VBox/OreRow/SellOreButton
 @onready var _sell_heart: Button = $UI/TradePanel/VBox/HeartRow/SellHeartButton
 @onready var _buy_duel_potion_btn: Button = $UI/TradePanel/VBox/DuelPotionRow/BuyDuelPotionButton
+# Quests (Haupt-Questreihe + Tagesquests)
+var _quests := Quests.new()
+var _prev_item_counts := {}
+@onready var _quest_button: Button = $UI/QuestButton
+@onready var _quest_panel: Panel = $UI/QuestPanel
+@onready var _quest_list: VBoxContainer = $UI/QuestPanel/VBox/QuestList
+@onready var _quest_close: Button = $UI/QuestPanel/VBox/CloseButton
 
 var _achievements := Achievements.new()
 var _last_coins := 0
@@ -186,6 +193,7 @@ func show_crit(pos: Vector2) -> void:
 # ===== AUSRÜSTUNG & BONI (Metin2-Konzept, eigene Namen/Werte) =====
 func _toggle_equipment() -> void:
 	_equip_panel.visible = not _equip_panel.visible
+	_quest_panel.visible = false
 	_ideas_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
@@ -402,6 +410,7 @@ func _spawn_crystal() -> void:
 		_show_toast("Schatten-Kristall zerschlagen! Loot erhalten.")
 		_chat_panel.add_system("Schatten-Kristall zerschlagen! Er kommt in 30 s wieder.")
 		_unlock_check(_achievements.record("crystals", 1))
+		_record_quest("crystal", 1)
 	)
 
 func spawn_drop(item_id: String, pos: Vector2) -> void:
@@ -616,6 +625,7 @@ func _spawn_rivals() -> void:
 ## Wird vom Rivalen aufgerufen, wenn er stirbt: Drop + Respawn-Timer starten
 func on_rival_died(rival: Node, pos: Vector2) -> void:
 	_rivals.erase(rival)
+	_record_quest("rival", 1)
 	player.add_coins(rival.coins_min + _equip_rng.randi_range(0, rival.coins_max - rival.coins_min))
 	spawn_drop(["shard", "potion", "ore"][randi() % 3], pos)
 	_show_toast("%s besiegt! PvP-Sieg." % rival.rival_name)
@@ -664,6 +674,75 @@ func _buy_duel_potion() -> void:
 	player.coins_changed.emit(player.coins)
 	player.add_item("potion", 1)
 	_show_toast("Duell-Trank gekauft! (+50 HP, in der Tasche)")
+
+# ===== QUESTS (Haupt-Questreihe + Tagesquests) =====
+func _toggle_quests() -> void:
+	_quest_panel.visible = not _quest_panel.visible
+	_ideas_panel.visible = false
+	_shop_panel.visible = false
+	_inventory_panel.visible = false
+	_chat_panel.visible = false
+	_ach_panel.visible = false
+	_equip_panel.visible = false
+	_trade_panel.visible = false
+	if _quest_panel.visible:
+		_refresh_quests()
+
+func _refresh_quests() -> void:
+	for child in _quest_list.get_children():
+		child.queue_free()
+	for def in _quests.visible_quests():
+		var qid: String = def["id"]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var label := Label.new()
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_font_size_override("font_size", 17)
+		var prog: int = _quests.progress(qid)
+		var target: int = int(def["target"])
+		var status := ""
+		if _quests.is_claimed(qid):
+			status = " ✓ Abgeholt"
+			label.add_theme_color_override("font_color", Color(0.6, 0.9, 0.6))
+		elif _quests.is_done(qid):
+			status = " — FERTIG! Belohnung abholen"
+			label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+		label.text = "%s\n%s (%d/%d) — %d Münzen%s%s" % [
+			def["title"], def["desc"], prog, target, int(def["reward_coins"]),
+			" + Herz-Amulett" if def["reward_item"] == "heart_amulet" else "", status]
+		row.add_child(label)
+		if _quests.is_done(qid) and not _quests.is_claimed(qid):
+			var btn := Button.new()
+			btn.text = "Abholen"
+			btn.custom_minimum_size = Vector2(110, 40)
+			var id: String = qid
+			btn.pressed.connect(func() -> void: _claim_quest(id))
+			row.add_child(btn)
+		_quest_list.add_child(row)
+
+func _claim_quest(qid: String) -> void:
+	var def: Dictionary = _quests.claim(qid)
+	if def.is_empty():
+		return
+	var coins: int = int(def["reward_coins"])
+	player.add_coins(coins)
+	var extra := ""
+	if def.get("reward_item", "") == "heart_amulet":
+		# Herz-Amulett: garantierter Duell-Bonus +15% (selten)
+		player.equip("amulet", {"name": "Herz-Amulett", "bonuses": [{"id": "duel_dmg", "value": 15}, {"id": "max_hp", "value": 20}]})
+		extra = " + Herz-Amulett (Duell-Bonus +15%)"
+	_show_toast("Quest '%s' abgeschlossen! +%d Münzen%s" % [def["title"], coins, extra])
+	_chat_panel.add_system("Quest abgeschlossen: %s (+%d Münzen%s)" % [def["title"], coins, extra])
+	_refresh_quests()
+
+## Quest-Fortschritt melden (heart/rival/crystal/shard). Toast bei fertiger Quest.
+func _record_quest(event: String, amount: int = 1) -> void:
+	var finished: Array = _quests.record(event, amount)
+	for qid in finished:
+		var def: Dictionary = Quests.DEFS[qid]
+		_show_toast("Quest fertig: %s — Belohnung abholen!" % def["title"])
+		_chat_panel.add_system("Quest fertig: %s — hol dir die Belohnung bei QUESTS ab!" % def["title"])
 
 # ===== SCHATTEN-BOSS alle 30 Minuten =====
 func _spawn_boss() -> void:
@@ -757,6 +836,9 @@ func _connect_ui() -> void:
 	_sell_ore.pressed.connect(func() -> void: _sell_item("ore", 10))
 	_sell_heart.pressed.connect(func() -> void: _sell_item("heart", 50))
 	_buy_duel_potion_btn.pressed.connect(_buy_duel_potion)
+	# Quests
+	_quest_button.pressed.connect(_toggle_quests)
+	_quest_close.pressed.connect(_toggle_quests)
 	# Erfolge: Münzen-Verdienst + Level verfolgen
 	_last_coins = player.coins
 	player.coins_changed.connect(func(c: int) -> void:
@@ -773,6 +855,7 @@ func _connect_ui() -> void:
 
 func _toggle_chat() -> void:
 	_chat_panel.visible = not _chat_panel.visible
+	_quest_panel.visible = false
 	_ideas_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
@@ -787,6 +870,7 @@ func _unlock_check(newly: Array) -> void:
 
 func _toggle_achievements() -> void:
 	_ach_panel.visible = not _ach_panel.visible
+	_quest_panel.visible = false
 	_ideas_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
@@ -832,6 +916,7 @@ func _refresh_achievements() -> void:
 
 func _toggle_ideas() -> void:
 	_ideas_panel.visible = not _ideas_panel.visible
+	_quest_panel.visible = false
 	_shop_panel.visible = false
 	_inventory_panel.visible = false
 	_chat_panel.visible = false
@@ -840,6 +925,7 @@ func _toggle_ideas() -> void:
 
 func _toggle_shop() -> void:
 	_shop_panel.visible = not _shop_panel.visible
+	_quest_panel.visible = false
 	_ideas_panel.visible = false
 	_inventory_panel.visible = false
 	_chat_panel.visible = false
@@ -891,6 +977,13 @@ func _use_potion() -> void:
 		_show_toast("Kein Heiltrank da (oder HP schon voll).")
 
 func _on_inventory_changed(_inventory: Dictionary) -> void:
+	# Quest-Fortschritt: nur Zuwachs zählen (Herz + Splitter beim Sammeln)
+	for item_id in ["heart", "shard"]:
+		var now: int = int(_inventory.get(item_id, 0))
+		var before: int = int(_prev_item_counts.get(item_id, 0))
+		if now > before:
+			_record_quest(item_id, now - before)
+		_prev_item_counts[item_id] = now
 	_update_inventory_labels()
 
 func _update_inventory_labels() -> void:

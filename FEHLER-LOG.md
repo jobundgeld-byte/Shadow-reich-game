@@ -60,3 +60,15 @@ Jeder Fehler + Warum + Wie gefixt + Was gelernt. Ein Fehler darf nur 1x passiere
 - **Warum:** Der Krieger-Schild (60% Reduktion, 5 s) aus einem früheren Test war noch aktiv. 100 * 0.85 (Duell-Abwehr) * 0.4 (Schild) = 34. Die Timer laufen in Echtzeit weiter, auch zwischen Testabschnitten.
 - **Fix:** Im Test vor dem Duell-Abwehr-Check die Timer zurücksetzen (`player._shield_timer = 0.0`, `player._skill_timer = 0.0`). Danach alle 138 Tests grün.
 - **Gelernt:** Skill-Timer/Effekte aus früheren Testabschnitten können spätere Tests verfälschen. Vor einem isolierten Test die relevanten Timer zurücksetzen.
+
+## 2026-12-11 — Name doppelt: Variable und Funktion mit gleichem Namen
+- **Fehler:** Parse-Fehler in main.gd: "Function '_buy_duel_potion' has the same name as a previously declared variable." Das Skript lud gar nicht.
+- **Warum:** `@onready var _buy_duel_potion: Button` UND `func _buy_duel_potion()` — gleicher Name für Variable und Funktion.
+- **Fix:** Variable umbenannt zu `_buy_duel_potion_btn`. Ebenso: `var main` war zweimal in try_attack deklariert — zweites entfernt (die erste Variable wiederverwenden).
+- **Gelernt:** In GDScript darf ein Name pro Scope nur einmal vorkommen — auch nicht einmal als Variable und einmal als Funktion. Button-Variablen immer mit `_btn`-Suffix benennen, wenn eine gleichnamige Funktion existiert.
+
+## 2026-12-11 — Gegner-Spieler nicht im Baum = nicht in Gruppe "player" (Tod + Respawn verfälscht Test)
+- **Fehler:** Test "Duell-Abwehr -15% auf 100 Schaden" schlug fehl: HP 100 -> 40 statt 15.
+- **Warum:** Der Test-Gegner (`ShadowPlayer.new()`) wurde NICHT in den Szenenbaum gehängt, also lief `_ready()` nie und `add_to_group("player")` wurde nie aufgerufen. Duell-Abwehr griff nicht (Angreifer nicht in Gruppe "player"), der Spieler nahm 100 Schaden, starb (HP 0) und respawnte sofort mit halber HP (40 = 80/2). Der Test sah nur "HP 40" und wirkte wie ein falscher Schaden.
+- **Fix:** Test-Gegner mit `main_node.add_child(other)` in den Baum hängen, damit `_ready()` läuft und die Gruppe gesetzt wird. Danach HP 15 wie erwartet, alle 162 Tests grün.
+- **Gelernt:** Ein Node ohne Baum hat keine Gruppen (`_ready` läuft nicht). Für Tests mit Gruppen-Checks (PvP, Duell-Abwehr) den Node immer in den Baum hängen. Und: Ein "falscher" HP-Wert kann auch ein Respawn nach Tod sein — erst prüfen, ob der Spieler gestorben ist.
