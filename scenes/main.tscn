@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/joystick.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/minimap.gd" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_bg"]
 bg_color = Color(0.08, 0.08, 0.12, 0.75)
@@ -240,3 +241,12 @@ offset_right = -16.0
 offset_bottom = 76.0
 theme_override_font_sizes/font_size = 28
 text = "💬"
+
+[node name="Minimap" type="Control" parent="UI"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -216.0
+offset_top = 88.0
+offset_right = -16.0
+offset_bottom = 238.0
+script = ExtResource("3")

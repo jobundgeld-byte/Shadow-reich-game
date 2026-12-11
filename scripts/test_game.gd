@@ -132,6 +132,20 @@ func _run() -> void:
 	_check(player.item_count("shard") == 3, "Schatten-Splitter im Inventar: 3")
 	_check(player.item_count("ore") == 2, "Schatten-Erz im Inventar: 2")
 
+	# ===== MINIMAP (Benny: Ja) =====
+	var minimap: ShadowMinimap = main_node.get_node("UI/Minimap") as ShadowMinimap
+	_check(minimap != null, "Minimap vorhanden (oben rechts)")
+	if minimap:
+		# Spieler bei (640,600) -> Minimap (200x150): x=80, y=75
+		player.global_position = Vector2(640, 600)
+		var mm_pos: Vector2 = minimap.map_to_minimap(player.global_position)
+		_check(abs(mm_pos.x - 80.0) < 1.0 and abs(mm_pos.y - 75.0) < 1.0, "Spieler-Punkt auf Minimap richtig (%.0f, %.0f)" % [mm_pos.x, mm_pos.y])
+		# Kristall bei (1420,600) -> x=177.5, y=75
+		var crystal_pos: Vector2 = minimap.map_to_minimap(Vector2(1420, 600))
+		_check(abs(crystal_pos.x - 177.5) < 1.0 and abs(crystal_pos.y - 75.0) < 1.0, "Kristall-Punkt auf Minimap richtig (%.0f, %.0f)" % [crystal_pos.x, crystal_pos.y])
+		# Minimap-Größe 200x150
+		_check(minimap.size.x == 200.0 and minimap.size.y == 150.0, "Minimap-Größe 200x150")
+
 	# --- Ergebnis ---
 	if _failures.is_empty():
 		print("=== ALLE TESTS BESTANDEN ===")

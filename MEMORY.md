@@ -21,7 +21,7 @@ Rechtshinweis im Spiel + Store: "Eigenständiges Spiel. Nicht verbunden mit, nic
 ## Was gebaut wurde
 ### Schritt 1 (2026-12-11): Startdorf + Laufen + Kämpfen — FERTIG + GETESTET
 - Godot 4.3 installiert (~/workspace/shadow-reich-game/tools/godot).
-- GitHub: Account jobundgeld-byte (Benny, 2026-12-11). Repo "shadow-reich-game" noch NICHT angelegt — Benny tippt den Namen selbst ein (github.com/new offen, Owner jobundgeld-byte, Public voreingestellt).
+- GitHub: Account jobundgeld-byte (Benny, 2026-12-11). Benny hat "Shadow-reich-game" (großes S) ins Namensfeld eingetippt, GitHub zeigt "is available". Repo noch NICHT erstellt — Benny muss noch auf "Create repository" klicken (github.com/new offen, Owner jobundgeld-byte, Public voreingestellt).
 - Projekt: 2D, 1280x720, Stretch canvas_items, GL Compatibility (für alte Android-Geräte), Touch-Emulation an.
 - Sprites (alle neu, mit Code gezeichnet, PIL): player.png (Schatten-Krieger), slime.png (Schatten-Schleim), crystal.png (Schatten-Kristall), tree.png, house.png, grass.png, path.png, ground.png (1600x1200 Dorf-Boden mit Platz + Steinwegen).
 - Scripts: player.gd (Laufen, Angriff, HP/EXP/Level/Münzen, Auto-Angriff, Respawn), enemy.gd (Schleim-KI: Aggro 260px, Angriff, stirbt -> EXP+Münzen), crystal.gd (HP 50, zerschlagen -> Loot, Respawn 30s), joystick.gd (virtueller Joystick, Touch+Maus), main.gd (Dorf aufbauen, Spawns, Kamera, UI).
